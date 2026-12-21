@@ -101,6 +101,8 @@ class LLMConfig:
     price_in: float = 0.0
     price_out: float = 0.0
     timeout: float = 90.0
+    # some providers only allow function tools with reasoning off, e.g. "none" for newer OpenAI models
+    reasoning_effort: str | None = None
 
     @classmethod
     def from_env(cls) -> LLMConfig | None:
@@ -114,6 +116,7 @@ class LLMConfig:
             price_in=float(os.environ.get("LLM_PRICE_IN", 0) or 0),
             price_out=float(os.environ.get("LLM_PRICE_OUT", 0) or 0),
             timeout=float(os.environ.get("LLM_TIMEOUT", 90) or 90),
+            reasoning_effort=os.environ.get("LLM_REASONING_EFFORT") or None,
         )
 
 
@@ -201,11 +204,13 @@ class LegalAgent:
         for step in range(self.max_steps + 1):
             force_answer = step == self.max_steps
             t = time.perf_counter()
+            extra = {"reasoning_effort": self.config.reasoning_effort} if self.config.reasoning_effort else {}
             resp = self.client.chat.completions.create(
                 model=self.config.model,
                 messages=messages,
                 tools=None if force_answer else TOOLS,
                 temperature=self.config.temperature,
+                **extra,
             )
             llm_ms = _ms(t)
             result.usage["llm_calls"] += 1
