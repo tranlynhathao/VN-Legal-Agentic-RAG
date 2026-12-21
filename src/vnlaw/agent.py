@@ -1,6 +1,6 @@
 """Tool-using agent that answers Vietnamese legal questions with cited articles.
 
-The model talks to any OpenAI-compatible chat endpoint (Gemini, Ollama, vLLM …).
+The model talks to any OpenAI-compatible chat endpoint (OpenAI, Gemini, Ollama, vLLM …).
 It may call three read-only tools; every article it receives gets a source id
 (S1, S2 …) and the final answer must cite those ids. ``run`` is a generator of
 events so a UI can show each step as it happens.
@@ -132,7 +132,7 @@ class LLMConfig:
         if not model:
             return None
         return cls(
-            base_url=os.environ.get("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"),
+            base_url=os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1"),
             api_key=os.environ.get("LLM_API_KEY", "none"),
             model=model,
             price_in=float(os.environ.get("LLM_PRICE_IN", 0) or 0),

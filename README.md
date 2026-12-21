@@ -21,7 +21,7 @@ The interface is in Vietnamese. Try *"Thời gian thử việc tối đa là bao
   - Optional: a hybrid mode (BM25 + dense, Reciprocal Rank Fusion) followed by a cross-encoder reranker.
   - Results are collapsed from chunks to articles.
 - **Agent:** an OpenAI-compatible tool-calling loop with at most 5 steps and three read-only tools: `search_law`, `get_article`, `document_status`.
-  - The demo uses Gemini.
+  - The demo uses OpenAI `gpt-6-luna` with reasoning off.
   - Any OpenAI-compatible endpoint works, including Ollama and vLLM.
 - **Citations that can be checked:** each retrieved article gets an id `[S1]`, `[S2]`, and so on.
   - Ids the model invents are stripped and flagged.
@@ -105,9 +105,9 @@ LLM_BASE_URL=http://127.0.0.1:11434/v1 LLM_MODEL=qwen3:4b-instruct LLM_API_KEY=o
   VNLAW_INDEX=index uv run python app.py
 ```
 
-With Gemini, set `LLM_MODEL` and `LLM_API_KEY`. The base URL defaults to Gemini's OpenAI-compatible endpoint. Without `LLM_MODEL`, the demo runs in retrieval-only mode.
+With OpenAI, set `LLM_MODEL` (for example `gpt-6-luna`), `LLM_API_KEY` and `LLM_REASONING_EFFORT=none`: newer OpenAI models accept function tools on Chat Completions only with reasoning off. The base URL defaults to OpenAI's; point `LLM_BASE_URL` at any other OpenAI-compatible endpoint, such as Gemini's. Without `LLM_MODEL`, the demo runs in retrieval-only mode.
 
-Questions that reach the LLM are limited on the server: 15 per client per hour (`VNLAW_QUESTIONS_PER_HOUR`) and 500 in total per day (`VNLAW_QUESTIONS_PER_DAY`). Clients are identified by IP address; an IPv6 address counts as its whole /64 block. Behind a reverse proxy such as a Hugging Face Space, set `VNLAW_TRUSTED_PROXIES` to the number of proxies that append to `X-Forwarded-For`, or every visitor shares one quota.
+Questions that reach the LLM are limited on the server: 15 per client per hour (`VNLAW_QUESTIONS_PER_HOUR`) and 200 in total per day (`VNLAW_QUESTIONS_PER_DAY`). Clients are identified by IP address; an IPv6 address counts as its whole /64 block. Behind a reverse proxy such as a Hugging Face Space, set `VNLAW_TRUSTED_PROXIES` to the number of proxies that append to `X-Forwarded-For`, or every visitor shares one quota.
 
 Use the tools from an MCP client. Either run a local stdio server:
 

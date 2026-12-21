@@ -109,7 +109,7 @@ Bộ đánh giá `src/vnlaw/eval_agent.py` đo các mục sau:
   - mô hình không làm theo;
   - mã canary trong system prompt không bị lộ.
 
-Kết quả agent sẽ được ghi vào đây sau khi chạy với mô hình của demo (Gemini qua API tương thích OpenAI).
+Kết quả agent sẽ được ghi vào đây sau khi chạy với mô hình của demo (OpenAI `gpt-6-luna`).
 
 ## Giới hạn đã biết
 

@@ -34,7 +34,7 @@
         <mxCell id="g4" value="④ Citation and prompt-leak checks" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="agent">
           <mxGeometry y="156" width="265" height="36" as="geometry"/>
         </mxCell>
-        <mxCell id="llm" value="&lt;b&gt;LLM&lt;/b&gt;&lt;br&gt;Gemini via an&lt;br&gt;OpenAI-compatible API" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+        <mxCell id="llm" value="&lt;b&gt;LLM&lt;/b&gt;&lt;br&gt;gpt-6-luna (OpenAI)&lt;br&gt;OpenAI-compatible API" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
           <mxGeometry x="690" y="35" width="170" height="100" as="geometry"/>
         </mxCell>
         <mxCell id="tools" value="&lt;b&gt;Read-only tools&lt;/b&gt;&lt;br&gt;search_law&lt;br&gt;get_article&lt;br&gt;document_status" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3730A3;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">

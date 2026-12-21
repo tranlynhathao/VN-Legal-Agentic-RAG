@@ -5,7 +5,7 @@ Environment:
   VNLAW_INDEX_REPO   Hugging Face dataset repo holding the index (default below)
   LLM_MODEL, LLM_BASE_URL, LLM_API_KEY   any OpenAI-compatible chat endpoint
   VNLAW_RERANK       1 to rerank with the cross-encoder (needs a GPU to be fast), 0 (default) to skip
-  VNLAW_QUESTIONS_PER_HOUR, VNLAW_QUESTIONS_PER_DAY   LLM questions allowed per client per hour (15) and in total per day (500)
+  VNLAW_QUESTIONS_PER_HOUR, VNLAW_QUESTIONS_PER_DAY   LLM questions allowed per client per hour (15) and in total per day (200)
   VNLAW_TRUSTED_PROXIES   proxies in front of the app that append to X-Forwarded-For (0: use the socket peer).
                           Set it when deployed behind a proxy (Hugging Face Spaces), or every visitor shares one quota.
 """
@@ -31,7 +31,7 @@ INDEX_DIR = Path(os.environ.get("VNLAW_INDEX", ROOT / "index"))
 INDEX_REPO = os.environ.get("VNLAW_INDEX_REPO", "nhathao-tran/VN-Legal-Index")
 QUOTA = QuestionQuota(
     per_client=int(os.environ.get("VNLAW_QUESTIONS_PER_HOUR", 15)),
-    daily_total=int(os.environ.get("VNLAW_QUESTIONS_PER_DAY", 500)),
+    daily_total=int(os.environ.get("VNLAW_QUESTIONS_PER_DAY", 200)),
 )
 # proxies in front of the app that append to X-Forwarded-For; 0 means the socket peer is the caller
 TRUSTED_PROXIES = int(os.environ.get("VNLAW_TRUSTED_PROXIES", 0))
@@ -228,7 +228,7 @@ INTRO = f"""
 # ⚖️ Trợ lý pháp luật Việt Nam
 Hỏi đáp có trích dẫn trên **{STATS.get("documents", 0):,} văn bản** (Hiến pháp, Bộ luật, Luật, Pháp lệnh, Nghị định chưa hết hiệu lực toàn bộ),
 **{STATS.get("articles", 0):,} Điều**. Agent tự quyết định tra cứu gì, kiểm tra hiệu lực văn bản và chỉ trả lời từ nguồn đã lấy được.
-<span style="opacity:.75">Dữ liệu: vbpl.vn (Bộ Tư pháp) qua bộ dữ liệu mở CC BY 4.0. Thông tin chỉ để tham khảo, không thay thế tư vấn pháp lý.</span>
+<span style="opacity:.75">Dữ liệu: vbpl.vn (Bộ Tư pháp) qua bộ dữ liệu mở CC BY 4.0. Thông tin chỉ để tham khảo, không thay thế tư vấn pháp lý. Câu hỏi được gửi tới OpenAI để trả lời: đừng nhập thông tin cá nhân.</span>
 """
 
 with gr.Blocks(title="Trợ lý pháp luật Việt Nam") as demo:
