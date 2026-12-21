@@ -13,7 +13,7 @@ Thêm vào cấu hình MCP của Claude Desktop, Cursor hoặc agent khác:
 ```json
 {
   "mcpServers": {
-    "vn-legal": { "url": "https://nhathao-tran-vn-legal-assistant.hf.space/gradio_api/mcp/" }
+    "vn-legal": { "url": "https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/gradio_api/mcp/" }
   }
 }
 ```

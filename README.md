@@ -5,8 +5,11 @@ An assistant that answers questions about Vietnamese law from the text of the la
 - It answers only from what it retrieved, citing each claim with a source id that links to the article.
 - The same tools are served over MCP, so Claude, Cursor or any other agent can use them.
 
-**Live demo:** [huggingface.co/spaces/nhathao-tran/VN-Legal-Assistant](https://huggingface.co/spaces/nhathao-tran/VN-Legal-Assistant)
-· **MCP endpoint:** `https://nhathao-tran-vn-legal-assistant.hf.space/gradio_api/mcp/`
+**Live demo:** [tranlynhathao--vn-legal-assistant-web.us-east.modal.run](https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run) (the server sleeps when idle; the first visit takes about 30 s to wake it)
+· **MCP endpoint:** `https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/gradio_api/mcp/`
+· **Index:** [huggingface.co/datasets/nhathao-tran/VN-Legal-Index](https://huggingface.co/datasets/nhathao-tran/VN-Legal-Index)
+
+![The assistant answering a question about the fine for running a red light, with cited sources and the agent's steps](docs/img/demo.png)
 
 The interface is in Vietnamese. Try *"Thời gian thử việc tối đa là bao lâu?"* (What is the longest allowed probation period?).
 
@@ -75,7 +78,7 @@ Each question has one target article.
 - On the demo's own question set it does not beat dense. 81 questions is a small sample: the gap is 2 questions.
 - The reranker costs 20–30 s per query on a CPU.
 
-So the free CPU Space uses dense retrieval by default, and reranking is a switch (`VNLAW_RERANK=1`, or the checkbox in the lookup tab) for machines with a GPU.
+So the CPU demo uses dense retrieval by default, and reranking is a switch (`VNLAW_RERANK=1`, or the checkbox in the lookup tab) for machines with a GPU.
 
 ## Run it locally
 
@@ -107,7 +110,7 @@ LLM_BASE_URL=http://127.0.0.1:11434/v1 LLM_MODEL=qwen3:4b-instruct LLM_API_KEY=o
 
 With OpenAI, set `LLM_MODEL` (for example `gpt-6-luna`), `LLM_API_KEY` and `LLM_REASONING_EFFORT=none`: newer OpenAI models accept function tools on Chat Completions only with reasoning off. The base URL defaults to OpenAI's; point `LLM_BASE_URL` at any other OpenAI-compatible endpoint, such as Gemini's. Without `LLM_MODEL`, the demo runs in retrieval-only mode.
 
-Questions that reach the LLM are limited on the server: 15 per client per hour (`VNLAW_QUESTIONS_PER_HOUR`) and 200 in total per day (`VNLAW_QUESTIONS_PER_DAY`). Clients are identified by IP address; an IPv6 address counts as its whole /64 block. Behind a reverse proxy such as a Hugging Face Space, set `VNLAW_TRUSTED_PROXIES` to the number of proxies that append to `X-Forwarded-For`, or every visitor shares one quota.
+Questions that reach the LLM are limited on the server: 15 per client per hour (`VNLAW_QUESTIONS_PER_HOUR`) and 200 in total per day (`VNLAW_QUESTIONS_PER_DAY`). Clients are identified by IP address; an IPv6 address counts as its whole /64 block. Behind a reverse proxy that appends to `X-Forwarded-For`, set `VNLAW_TRUSTED_PROXIES` to the number of such proxies, or every visitor shares one quota. Modal passes the visitor's own address and strips the header, so the hosted demo keeps the default 0.
 
 Use the tools from an MCP client. Either run a local stdio server:
 
@@ -118,7 +121,7 @@ VNLAW_INDEX=index uv run vnlaw-mcp
 or point the client at the hosted endpoint:
 
 ```json
-{ "mcpServers": { "vn-legal": { "url": "https://nhathao-tran-vn-legal-assistant.hf.space/gradio_api/mcp/" } } }
+{ "mcpServers": { "vn-legal": { "url": "https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/gradio_api/mcp/" } } }
 ```
 
 Re-run the evaluations:
@@ -138,6 +141,13 @@ uv run pytest
 
 The tests need no models, GPU or API key.
 
+Deploy the demo to [Modal](https://modal.com) (one 2-core CPU container that starts on the first visit and stops after 5 idle minutes; the index and the embedding model are baked into the image):
+
+```bash
+modal secret create vnlaw-openai LLM_API_KEY=...
+modal deploy deploy/modal_app.py
+```
+
 ## Repository layout
 
 ```
@@ -151,6 +161,7 @@ src/vnlaw/
   mcp_server.py      stdio MCP server with the same three tools
   eval_*.py          Zalo benchmark, corpus question set, agent + injection suite
 app.py               Gradio demo (chat, article lookup, evaluation, architecture)
+deploy/modal_app.py  Modal deployment of the demo
 jobs/                Kaggle GPU jobs: embeddings and reranker scoring
 eval/                questions, results, report
 ```

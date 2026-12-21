@@ -1,4 +1,4 @@
-# Runtime dependencies for the Hugging Face Space (gradio itself comes from the Space SDK)
+# Runtime dependencies of the demo (gradio is pinned in deploy/modal_app.py)
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.16.0
 sentence-transformers==6.3.0
