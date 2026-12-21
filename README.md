@@ -5,7 +5,7 @@ An assistant that answers questions about Vietnamese law from the text of the la
 - It answers only from what it retrieved, citing each claim with a source id that links to the article.
 - The same tools are served over MCP, so Claude, Cursor or any other agent can use them.
 
-**Live demo:** [tranlynhathao--vn-legal-assistant-web.us-east.modal.run](https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run) (the server sleeps when idle; the first visit takes about 30 s to wake it)
+**Live demo:** [tranlynhathao.github.io/VN-Legal-Agentic-RAG](https://tranlynhathao.github.io/VN-Legal-Agentic-RAG/). The page is static; the API server on Modal starts when a visitor starts typing, and the first answer can take about 30 s while it wakes.
 · **MCP endpoint:** `https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/mcp/`
 · **Index:** [huggingface.co/datasets/nhathao-tran/VN-Legal-Index](https://huggingface.co/datasets/nhathao-tran/VN-Legal-Index)
 
@@ -145,12 +145,14 @@ uv run pytest
 
 The tests need no models, GPU or API key.
 
-Deploy the demo to [Modal](https://modal.com) (one 2-core CPU container that starts on the first visit and stops after 5 idle minutes; the index and the embedding model are baked into the image):
+Deploy the API to [Modal](https://modal.com) (one 2-core CPU container that starts on the first request and stops after one idle minute; the index and the embedding model are baked into the image):
 
 ```bash
 modal secret create vnlaw-openai LLM_API_KEY=...
 modal deploy deploy/modal_app.py
 ```
+
+The page is published on GitHub Pages by `.github/workflows/pages.yml` on every push to `main` that changes it. Opening the page costs nothing, so search engines and link previews do not start the server; the page sends a light `/api/health` request when a visitor focuses a form, so the server is usually awake by the time they ask. The API accepts cross-origin requests only from the origins in `VNLAW_CORS_ORIGINS`.
 
 ## Repository layout
 
@@ -163,10 +165,11 @@ src/vnlaw/
   agent.py           tool-calling loop, source ids, citation and leak checks
   guard.py           input filter, untrusted-text wrapping, citation verifier
   mcp_server.py      MCP server with the same three tools (stdio, or HTTP inside the demo)
+  webpage.py         the demo page and its markdown tabs, shared by the server and the static build
   eval_*.py          Zalo benchmark, corpus question set, agent + injection suite
 app.py               FastAPI demo: questions streamed as server-sent events, article lookup, MCP at /mcp/
 web/                 the demo page (HTML, CSS, JS, self-hosted fonts, icons); design notes in DESIGN.md
-deploy/modal_app.py  Modal deployment of the demo
+deploy/              modal_app.py: the API on Modal (it serves the page too); build_static.py: the page for GitHub Pages
 jobs/                Kaggle GPU jobs: embeddings and reranker scoring
 eval/                questions, results, report
 ```

@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
       # Unit tests cover parsing, chunking, guards and the agent loop; they need no models, GPU or API key.
       - name: Install
-        run: pip install ruff pytest pandas numpy pyarrow selectolax openai
+        run: pip install ruff pytest pandas numpy pyarrow selectolax openai markdown-it-py
       - name: Lint
         run: |
           ruff check .
