@@ -1,4 +1,4 @@
-# Runtime dependencies of the demo (gradio is pinned in deploy/modal_app.py)
+# Runtime dependencies of the demo
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.16.0
 sentence-transformers==6.3.0
@@ -11,3 +11,6 @@ huggingface-hub==2.8.0
 mcp==1.30.0
 sentencepiece==0.2.3
 protobuf==7.37.1
+fastapi==0.168.3
+uvicorn==0.58.0
+markdown-it-py==4.4.0

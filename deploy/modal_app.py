@@ -1,4 +1,4 @@
-"""Serve the Gradio demo on Modal: one CPU container that starts on the first visit and stops when idle.
+"""Serve the web demo (FastAPI + one static page + MCP) on Modal: one CPU container that starts on the first visit and stops when idle.
 
 The index and the embedding model are baked into the image, so a cold start only loads them from disk.
 
@@ -27,12 +27,13 @@ def bake() -> None:
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .uv_pip_install("gradio[mcp]==6.34.0", "fastapi")
     .uv_pip_install(requirements=[str(ROOT / "requirements.txt")])
     .env({"HF_HOME": "/hf", "VNLAW_INDEX": "/index", "TOKENIZERS_PARALLELISM": "false"})
     .run_function(bake)
     .add_local_file(ROOT / "app.py", "/app/app.py")
     .add_local_dir(ROOT / "src", "/app/src")
+    .add_local_dir(ROOT / "web", "/app/web")
+    .add_local_file(ROOT / "docs" / "diagrams" / "architecture.svg", "/app/docs/diagrams/architecture.svg")
     .add_local_file(ROOT / "docs" / "ARCHITECTURE_DEMO.md", "/app/docs/ARCHITECTURE_DEMO.md")
     .add_local_file(ROOT / "eval" / "REPORT.md", "/app/eval/REPORT.md")
 )
@@ -55,7 +56,7 @@ SETTINGS = {
     cpu=2,
     memory=4096,
     secrets=[modal.Secret.from_dict(SETTINGS), modal.Secret.from_name("vnlaw-openai")],
-    max_containers=1,  # Gradio keeps session state in memory, so every visitor must reach the same container
+    max_containers=1,  # the question quota is kept in memory, so every visitor must reach the same container
     scaledown_window=300,
     timeout=600,
 )
@@ -64,18 +65,7 @@ SETTINGS = {
 def web():
     import sys
 
-    import gradio as gr
-    from fastapi import FastAPI
-
     sys.path.insert(0, "/app")
     import app as demo_app
 
-    demo_app.demo.queue(default_concurrency_limit=2)
-    return gr.mount_gradio_app(
-        FastAPI(),
-        demo_app.demo,
-        path="/",
-        mcp_server=True,
-        css=demo_app.CSS,
-        theme=gr.themes.Soft(primary_hue="indigo"),
-    )
+    return demo_app.app
