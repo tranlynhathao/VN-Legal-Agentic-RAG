@@ -3,8 +3,7 @@
 Run locally over stdio (for Claude Desktop, Claude Code, Cursor …):
   VNLAW_INDEX=/path/to/index uv run vnlaw-mcp
 
-The hosted demo exposes the same three tools over streamable HTTP at
-<space-url>/gradio_api/mcp/ (see app.py).
+The hosted demo serves the same three tools over streamable HTTP at <demo-url>/mcp/ (see app.py).
 """
 
 from __future__ import annotations
@@ -18,10 +17,21 @@ from mcp.server.fastmcp import FastMCP
 from .retrieval import LegalIndex
 
 mcp = FastMCP("vn-legal")
+_shared: LegalIndex | None = None
+
+
+def use_index(idx: LegalIndex) -> None:
+    """Serve an index the host process already loaded instead of loading a second copy."""
+    global _shared
+    _shared = idx
+
+
+def index() -> LegalIndex:
+    return _shared if _shared is not None else _load()
 
 
 @lru_cache(maxsize=1)
-def index() -> LegalIndex:
+def _load() -> LegalIndex:
     root = os.environ.get("VNLAW_INDEX", "index")
     return LegalIndex(root, device=os.environ.get("VNLAW_DEVICE", "cpu"), rerank=os.environ.get("VNLAW_RERANK", "0") == "1")
 

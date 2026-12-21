@@ -1,10 +1,12 @@
-"""Gradio demo: Vietnamese legal assistant (agentic RAG) with citations, trace and evals.
+"""Web demo: Vietnamese legal assistant (agentic RAG) with cited answers, live agent steps, lookup, evals and MCP.
+
+    uv run uvicorn app:app --port 7860
 
 Environment:
   VNLAW_INDEX        index directory; downloaded from VNLAW_INDEX_REPO when missing
   VNLAW_INDEX_REPO   Hugging Face dataset repo holding the index (default below)
-  LLM_MODEL, LLM_BASE_URL, LLM_API_KEY   any OpenAI-compatible chat endpoint
-  VNLAW_RERANK       1 to rerank with the cross-encoder (needs a GPU to be fast), 0 (default) to skip
+  LLM_MODEL, LLM_BASE_URL, LLM_API_KEY, LLM_REASONING_EFFORT   any OpenAI-compatible chat endpoint
+  VNLAW_RERANK       1 to rerank with the cross-encoder by default (needs a GPU to be fast), 0 (default) to skip
   VNLAW_QUESTIONS_PER_HOUR, VNLAW_QUESTIONS_PER_DAY   LLM questions allowed per client per hour (15) and in total per day (200)
   VNLAW_TRUSTED_PROXIES   proxies in front of the app that append to X-Forwarded-For (0: use the socket peer).
                           Set it behind such a proxy, or every visitor shares one quota (Modal needs 0).
@@ -12,21 +14,31 @@ Environment:
 
 from __future__ import annotations
 
-import html
+import hashlib
 import json
 import os
+import re
 import sys
+import time
+from collections.abc import Iterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-import gradio as gr
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from markdown_it import MarkdownIt
+from pydantic import BaseModel, Field
 
-sys.path.insert(0, str(Path(__file__).parent / "src"))  # the Space runs from a plain checkout
+sys.path.insert(0, str(Path(__file__).parent / "src"))  # runs from a plain checkout too
 
+from vnlaw import mcp_server
 from vnlaw.agent import LegalAgent, LLMConfig
 from vnlaw.ratelimit import QuestionQuota, client_id
 from vnlaw.retrieval import LegalIndex, load_stats
 
 ROOT = Path(__file__).parent
+WEB = ROOT / "web"
 INDEX_DIR = Path(os.environ.get("VNLAW_INDEX", ROOT / "index"))
 INDEX_REPO = os.environ.get("VNLAW_INDEX_REPO", "nhathao-tran/VN-Legal-Index")
 QUOTA = QuestionQuota(
@@ -36,9 +48,17 @@ QUOTA = QuestionQuota(
 # proxies in front of the app that append to X-Forwarded-For; 0 means the socket peer is the caller
 TRUSTED_PROXIES = int(os.environ.get("VNLAW_TRUSTED_PROXIES", 0))
 QUOTA_MESSAGES = {
-    "client": "Bạn đã hỏi quá nhiều trong một giờ qua. Hãy thử lại sau ít phút, hoặc dùng tab Tra cứu điều luật (không giới hạn).",
-    "daily": "Bản demo đã dùng hết lượt hỏi của hôm nay. Hãy quay lại vào ngày mai, hoặc dùng tab Tra cứu điều luật.",
+    "client": "Bạn đã gửi quá nhiều câu hỏi trong một giờ qua. Hãy thử lại sau ít phút, hoặc dùng mục Tra cứu điều luật (không giới hạn).",
+    "daily": "Bản demo đã dùng hết lượt hỏi của hôm nay. Hãy quay lại vào ngày mai, hoặc dùng mục Tra cứu điều luật.",
 }
+EXAMPLES = [
+    "Thời gian thử việc tối đa đối với công việc cần trình độ đại học là bao lâu?",
+    "Người lao động nghỉ việc không báo trước thì có phải bồi thường không?",
+    "Đi xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?",
+    "Điều kiện để được nhận con nuôi là gì?",
+    "Tuổi nghỉ hưu của lao động nữ năm 2026 là bao nhiêu?",
+    "Thời hiệu khởi kiện yêu cầu chia di sản thừa kế là bao lâu?",
+]
 
 if not (INDEX_DIR / "emb.npy").exists():
     from huggingface_hub import snapshot_download
@@ -50,243 +70,200 @@ INDEX.warm_up()
 STATS = load_stats(INDEX_DIR)
 CONFIG = LLMConfig.from_env()
 AGENT = LegalAgent(INDEX, CONFIG) if CONFIG else None
+MD = MarkdownIt("commonmark", {"html": False}).enable("table")
 
-EXAMPLES = [
-    "Thời gian thử việc tối đa đối với công việc cần trình độ đại học là bao lâu?",
-    "Người lao động nghỉ việc không báo trước thì có phải bồi thường không?",
-    "Đi xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?",
-    "Điều kiện để được nhận con nuôi là gì?",
-    "Tuổi nghỉ hưu của lao động nữ năm 2026 là bao nhiêu?",
-    "Thời hiệu khởi kiện yêu cầu chia di sản thừa kế là bao lâu?",
-]
+# the three read-only tools over MCP (streamable HTTP), sharing this process's index
+mcp_server.use_index(INDEX)
+mcp_server.mcp.settings.streamable_http_path = "/"
+mcp_server.mcp.settings.stateless_http = True
+mcp_server.mcp.settings.json_response = True
+# DNS-rebinding protection admits only localhost; a public deployment names its own host(s)
+_security = mcp_server.mcp.settings.transport_security
+for _host in filter(None, (h.strip() for h in os.environ.get("VNLAW_PUBLIC_HOSTS", "").split(","))):
+    _security.allowed_hosts.append(_host)
+    _security.allowed_origins.append(f"https://{_host}")
+MCP_APP = mcp_server.mcp.streamable_http_app()
 
-STATUS_STYLE = {
-    "Còn hiệu lực": "ok",
-    "Hết hiệu lực một phần": "warn",
-    "Chưa có hiệu lực": "info",
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    async with mcp_server.mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Trợ lý pháp luật Việt Nam", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/mcp", MCP_APP)
+app.mount("/static", StaticFiles(directory=WEB), name="static")
+
+
+def with_changes(sources: dict[str, dict]) -> dict[str, dict]:
+    """Attach the documents that amended, replaced or repealed each source's document."""
+    for s in sources.values():
+        s["changes"] = INDEX.changes_to(s["doc_id"]) if s.get("doc_id") else []
+    return sources
+
+
+def newest_issued() -> str:
+    dates = INDEX.docs["ngay_ban_hanh"].dropna().astype(str)
+    parsed = [(d[6:10], d[3:5], d[0:2], d) for d in dates if len(d) == 10 and d[2] == "/"]
+    return max(parsed)[3] if parsed else ""
+
+
+META = {
+    "documents": STATS.get("documents", 0),
+    "articles": STATS.get("articles", 0),
+    "newest": newest_issued(),
+    "model": CONFIG.model if CONFIG else None,
+    "examples": EXAMPLES,
+    "rerank_default": INDEX.use_rerank,
+    "per_hour": QUOTA.per_client,
 }
 
-CSS = """
-.src-card{border:1px solid var(--border-color-primary);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--background-fill-secondary)}
-.src-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.src-id{font-weight:700;font-family:ui-monospace,monospace;color:var(--color-accent)}
-.src-ref{font-weight:600}
-.badge{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
-.badge.ok{color:#15803d}.badge.warn{color:#b45309}.badge.info{color:#1d4ed8}
-.src-text{font-size:13px;white-space:pre-wrap;max-height:180px;overflow:auto;margin-top:6px;opacity:.9}
-.metric-row{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
-.metric-row b{font-variant-numeric:tabular-nums}
-.flag{color:#b91c1c;font-size:13px}
-"""
+
+def _versioned_page() -> str:
+    """index.html with a content hash on each local asset, so a redeploy is never served stale CSS or JS."""
+
+    def stamp(m: re.Match) -> str:
+        digest = hashlib.sha256((WEB / m.group(2)).read_bytes()).hexdigest()[:10]
+        return f'{m.group(1)}/static/{m.group(2)}?v={digest}"'
+
+    return re.sub(r'((?:href|src)=")/static/([\w./-]+\.(?:css|js|svg))"', stamp, (WEB / "index.html").read_text(encoding="utf-8"))
 
 
-def card_text(source: dict, limit: int = 1500) -> str:
-    """Short articles in full; for a long one, the clause that matched the question."""
-    text, excerpt = source["text"], source.get("excerpt") or ""
-    if len(text) <= limit or not excerpt:
-        return text[:limit]
-    return f"… {excerpt[:limit]} …"
+PAGE = _versioned_page()
 
 
-def source_cards(sources: dict[str, dict], scores: bool = False) -> str:
-    if not sources:
-        return "<p><i>Chưa có nguồn.</i></p>"
-    out = []
-    for sid, s in sources.items():
-        badge = STATUS_STYLE.get(s["status"], "info")
-        score = f'<span style="font-size:12px;opacity:.7">score {s["score"]:.3f}</span>' if scores else ""
-        out.append(
-            f'<div class="src-card"><div class="src-head"><span class="src-id">{html.escape(sid)}</span>'
-            f'<span class="src-ref">{html.escape(s["ref"])}</span><span class="badge {badge}">{html.escape(s["status"])}</span>{score}</div>'
-            f'<div style="font-size:13px;margin-top:2px">{html.escape(s["title"])}</div>'
-            f'<div class="src-text">{html.escape(card_text(s))}</div></div>'
-        )
-    return "".join(out)
+@app.get("/")
+def index_page() -> HTMLResponse:
+    return HTMLResponse(PAGE, headers={"Cache-Control": "no-cache"})
 
 
-def trace_rows(steps: list[dict]) -> list[list]:
-    rows = []
-    for s in steps:
-        if s.get("type") == "llm":
-            rows.append([f"LLM #{s['step']}", f"{s['tool_calls']} lời gọi công cụ" if s["tool_calls"] else "trả lời", s["ms"]])
-        else:
-            args = ", ".join(f"{k}={v!r}" for k, v in s.get("args", {}).items())
-            found = "; ".join(s.get("results", [])[:3]) if s.get("results") else ""
-            rows.append([s["name"], f"{args}  →  {found}" if found else args, s["ms"]])
-    return rows
+@app.get("/api/meta")
+def meta() -> dict:
+    return META
 
 
-def metrics_html(result) -> str:
-    u = result.usage
-    flags = "".join(f'<div class="flag">⚠ {html.escape(f)}</div>' for f in result.flags)
-    return (
-        f'<div class="metric-row"><span>Độ trễ <b>{result.latency_ms / 1000:.1f}s</b></span>'
-        f"<span>Lượt gọi LLM <b>{u.get('llm_calls', 0)}</b></span>"
-        f"<span>Token vào/ra <b>{u.get('prompt_tokens', 0):,}/{u.get('completion_tokens', 0):,}</b></span>"
-        f"<span>Nguồn <b>{len(result.sources)}</b></span>"
-        f"<span>Trích dẫn hợp lệ <b>{'có' if result.citations.get('ok') else 'không'}</b></span></div>{flags}"
+def sse(event: str, data) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+class Turn(BaseModel):
+    role: str
+    content: str = Field(max_length=4000)
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    history: list[Turn] = Field(default_factory=list, max_length=12)
+
+
+def result_payload(result) -> dict:
+    return {
+        "answer": result.answer,
+        "sources": with_changes(result.sources),
+        "steps": result.steps,
+        "flags": result.flags,
+        "usage": result.usage,
+        "latency_ms": round(result.latency_ms),
+        "citations": result.citations,
+    }
+
+
+def retrieval_only(question: str) -> Iterator[str]:
+    """Without an LLM, return the most relevant articles."""
+    t = time.perf_counter()
+    hits, trace = INDEX.search(question, k=5)
+    sources = {f"S{i + 1}": h.to_dict() for i, h in enumerate(hits)}
+    step = {
+        "type": "tool",
+        "name": "search_law",
+        "args": {"query": question},
+        "ms": trace["total_ms"],
+        "results": [h.ref for h in hits],
+    }
+    yield sse("step", step)
+    refs = "\n".join(f"- [S{i + 1}] {h.ref}: {h.title}" for i, h in enumerate(hits))
+    yield sse(
+        "result",
+        {
+            "answer": f"Bản demo này chưa được cấu hình mô hình ngôn ngữ, nên chỉ trả về các Điều liên quan nhất:\n\n{refs}",
+            "sources": with_changes(sources),
+            "steps": [step],
+            "flags": [],
+            "usage": {"llm_calls": 0, "prompt_tokens": 0, "completion_tokens": 0},
+            "latency_ms": round((time.perf_counter() - t) * 1000),
+            "citations": {"ok": True},
+        },
     )
 
 
-def chat(message: str, history: list[dict], request: gr.Request):
-    history = history + [{"role": "user", "content": message}]
+@app.post("/api/ask")
+def ask(body: Question, request: Request):
+    question = body.question.strip()
     if AGENT is None:
-        hits, trace = INDEX.search(message, k=5)
-        sources = {f"S{i + 1}": h.to_dict() for i, h in enumerate(hits)}
-        refs = "\n".join(f"- [S{i + 1}] {h.ref}: {h.title}" for i, h in enumerate(hits))
-        history.append(
-            {
-                "role": "assistant",
-                "content": f"Bản demo này chưa được cấu hình LLM, nên chỉ trả về các Điều liên quan nhất:\n\n{refs}",
-            }
-        )
-        yield history, source_cards(sources), [["search_law", message, trace["total_ms"]]], ""
-        return
+        return StreamingResponse(retrieval_only(question), media_type="text/event-stream")
 
     # the quota lives on the server: reloading the page does not reset it
-    headers = dict(request.headers) if request else None
-    peer = request.client.host if request and request.client else None
-    refused = QUOTA.take(client_id(headers, peer, TRUSTED_PROXIES))
+    peer = request.client.host if request.client else None
+    refused = QUOTA.take(client_id(dict(request.headers), peer, TRUSTED_PROXIES))
     if refused:
-        history.append({"role": "assistant", "content": QUOTA_MESSAGES[refused]})
-        yield history, gr.skip(), gr.skip(), gr.skip()
-        return
+        return JSONResponse({"error": "quota", "message": QUOTA_MESSAGES[refused]}, status_code=429)
 
-    history.append({"role": "assistant", "content": "⏳ Đang tra cứu…"})
-    steps: list[dict] = []
-    prior = [h for h in history[:-2] if h["role"] in ("user", "assistant")]
-    try:
-        for kind, payload in AGENT.run(message, prior):
-            if kind == "step":
-                steps.append(payload)
-                if payload.get("type") == "tool":
-                    history[-1]["content"] = (
-                        f"⏳ Đang tra cứu: `{payload['name']}` {json.dumps(payload.get('args', {}), ensure_ascii=False)}"
-                    )
-                yield history, gr.skip(), trace_rows(steps), gr.skip()
-            else:
-                history[-1]["content"] = payload.answer or "Không có câu trả lời."
-                yield history, source_cards(payload.sources), trace_rows(payload.steps), metrics_html(payload)
-    except Exception as exc:  # surface provider errors (quota, network) instead of hanging
-        history[-1]["content"] = (
-            f"Lỗi khi gọi mô hình ngôn ngữ: {type(exc).__name__}. Có thể đã hết hạn mức miễn phí; hãy thử lại sau."
-        )
-        yield history, gr.skip(), trace_rows(steps), gr.skip()
+    history = [t.model_dump() for t in body.history if t.role in ("user", "assistant")]
+
+    def stream() -> Iterator[str]:
+        yield sse("received", {})
+        try:
+            for kind, payload in AGENT.run(question, history):
+                yield sse("step", payload) if kind == "step" else sse("result", result_payload(payload))
+        except Exception as exc:  # surface provider errors (quota, network) instead of hanging
+            yield sse("error", {"message": f"Không gọi được mô hình ngôn ngữ ({type(exc).__name__}). Hãy thử lại sau ít phút."})
+
+    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
-def search_ui(query: str, document: str, rerank: bool):
-    if not query.strip():
-        return "", ""
+@app.get("/api/search")
+def search(q: str, document: str = "", rerank: bool = False) -> dict:
+    q = q.strip()[:500]
+    if not q:
+        return {"results": [], "timing": {}}
     docs = INDEX.find_documents(document) if document.strip() else None
     if document.strip() and not docs:
-        return "<p>Không tìm thấy văn bản khớp với tên đã nhập.</p>", ""
-    hits, trace = INDEX.search(query, k=8, documents=docs, rerank=rerank)
-    sources = {f"#{i + 1}": h.to_dict() for i, h in enumerate(hits)}
-    timing = " · ".join(f"{k.replace('_ms', '')} {v:.0f} ms" for k, v in trace.items() if k.endswith("_ms"))
-    return source_cards(sources, scores=True), f"<div class='metric-row'>{timing}</div>"
+        return {"results": [], "timing": {}, "error": "document_not_found"}
+    hits, trace = INDEX.search(q, k=8, documents=docs, rerank=rerank)
+    results = with_changes({f"#{i + 1}": h.to_dict() for i, h in enumerate(hits)})
+    return {"results": list(results.values()), "timing": {k: round(v) for k, v in trace.items() if k.endswith("_ms")}}
 
 
-# -- tools exposed through the Space's MCP endpoint ----------------------------------------
-def search_law(query: str, document: str = "", top_k: int = 5) -> str:
-    """Search Vietnamese laws, codes, ordinances and decrees in force for articles relevant to a question.
-
-    Args:
-        query: what to look for, in Vietnamese, e.g. "thời gian thử việc tối đa".
-        document: optional name or number of one document, e.g. "Bộ luật Lao động" or "168/2024/NĐ-CP".
-        top_k: number of articles to return (1-10).
-    """
-    docs = INDEX.find_documents(document) if document else None
-    hits, _ = INDEX.search(query, k=max(1, min(int(top_k), 10)), documents=docs or None)
-    return json.dumps([h.to_dict(max_chars=2500) for h in hits], ensure_ascii=False)
+def markdown_page(name: str, drop: str | None = None) -> str:
+    """Render a markdown file; `drop` removes one section (the page shows that part itself)."""
+    p = ROOT / name
+    if not p.exists():
+        return ""
+    text = p.read_text(encoding="utf-8")
+    if drop:
+        text = re.sub(rf"(?ms)^{re.escape(drop)}\n.*?(?=^#{{1,3}} |\Z)", "", text)
+    return MD.render(text)
 
 
-def get_article(document: str, article: str) -> str:
-    """Return the full text of one article (Điều) of a Vietnamese legal document.
-
-    Args:
-        document: name or number of the document, e.g. "Bộ luật Dân sự" or "91/2015/QH13".
-        article: the article number, e.g. "357".
-    """
-    return json.dumps([h.to_dict() for h in INDEX.get_article(document, article)], ensure_ascii=False)
+@app.get("/api/report")
+def report() -> dict:
+    return {"html": markdown_page("eval/REPORT.md")}
 
 
-def document_status(document: str) -> str:
-    """Return the validity status of a Vietnamese legal document and the documents that amend, replace or guide it.
-
-    Args:
-        document: name or number of the document, e.g. "Luật Đất đai" or "31/2024/QH15".
-    """
-    return json.dumps(INDEX.document_status(document) or {"error": "not found"}, ensure_ascii=False)
+@app.get("/api/architecture")
+def architecture() -> dict:
+    return {"html": markdown_page("docs/ARCHITECTURE_DEMO.md", drop="### Dùng như một MCP server")}
 
 
-def eval_markdown() -> str:
-    p = ROOT / "eval" / "REPORT.md"
-    return p.read_text() if p.exists() else "Chưa có kết quả đánh giá."
+@app.get("/architecture.svg")
+def architecture_svg() -> FileResponse:
+    return FileResponse(
+        ROOT / "docs" / "diagrams" / "architecture.svg", media_type="image/svg+xml", headers={"Cache-Control": "no-cache"}
+    )
 
-
-INTRO = f"""
-# ⚖️ Trợ lý pháp luật Việt Nam
-Hỏi đáp có trích dẫn trên **{STATS.get("documents", 0):,} văn bản** (Hiến pháp, Bộ luật, Luật, Pháp lệnh, Nghị định chưa hết hiệu lực toàn bộ),
-**{STATS.get("articles", 0):,} Điều**. Agent tự quyết định tra cứu gì, kiểm tra hiệu lực văn bản và chỉ trả lời từ nguồn đã lấy được.
-<span style="opacity:.75">Dữ liệu: vbpl.vn (Bộ Tư pháp) qua bộ dữ liệu mở CC BY 4.0. Thông tin chỉ để tham khảo, không thay thế tư vấn pháp lý. Câu hỏi được gửi tới OpenAI để trả lời: đừng nhập thông tin cá nhân.</span>
-"""
-
-with gr.Blocks(title="Trợ lý pháp luật Việt Nam") as demo:
-    gr.Markdown(INTRO)
-    with gr.Tab("Hỏi đáp"):
-        if AGENT is None:
-            gr.Markdown("> Chưa cấu hình LLM: tab này chỉ trả về các Điều liên quan. Tab **Tra cứu** vẫn hoạt động đầy đủ.")
-        with gr.Row():
-            with gr.Column(scale=3):
-                chatbot = gr.Chatbot(height=520, label="Hội thoại", buttons=["copy"])
-                box = gr.Textbox(
-                    placeholder="Ví dụ: Thời gian thử việc tối đa là bao lâu?",
-                    label="Câu hỏi (Enter để gửi)",
-                    lines=1,
-                    max_lines=4,
-                )
-                with gr.Row():
-                    send = gr.Button("Hỏi", variant="primary")
-                    clear = gr.Button("Xóa hội thoại")
-                gr.Examples(EXAMPLES, inputs=box, label="Câu hỏi mẫu")
-            with gr.Column(scale=2):
-                metrics = gr.HTML()
-                sources = gr.HTML(label="Nguồn trích dẫn")
-                trace = gr.Dataframe(
-                    headers=["Bước", "Chi tiết", "ms"], label="Các bước agent", wrap=True, column_widths=["22%", "63%", "15%"]
-                )
-        outputs = [chatbot, sources, trace, metrics]
-        # UI handlers stay off the public API and the MCP server: only the three read-only tools below are exposed
-        send.click(chat, [box, chatbot], outputs, api_visibility="private").then(lambda: "", None, box, api_visibility="private")
-        box.submit(chat, [box, chatbot], outputs, api_visibility="private").then(lambda: "", None, box, api_visibility="private")
-        clear.click(lambda: ([], "", [], ""), None, [chatbot, sources, trace, metrics], api_visibility="private")
-    with gr.Tab("Tra cứu điều luật"):
-        gr.Markdown(
-            "Tìm kiếm vector (Vietnamese_Embedding), không cần LLM. Bật **Rerank** để dùng hybrid BM25 + vector rồi xếp hạng lại bằng cross-encoder: tốt hơn trên benchmark Zalo nhưng chậm trên CPU (khoảng 20–60 giây)."
-        )
-        with gr.Row():
-            q = gr.Textbox(label="Nội dung cần tìm", scale=3)
-            doc = gr.Textbox(label="Trong văn bản (tùy chọn)", placeholder="Bộ luật Lao động / 168/2024/NĐ-CP", scale=2)
-            rr = gr.Checkbox(value=INDEX.use_rerank, label="Rerank (chậm trên CPU)")
-        go = gr.Button("Tìm", variant="primary")
-        timing = gr.HTML()
-        results = gr.HTML()
-        go.click(search_ui, [q, doc, rr], [results, timing], api_visibility="private")
-        q.submit(search_ui, [q, doc, rr], [results, timing], api_visibility="private")
-    with gr.Tab("Đánh giá"):
-        gr.Markdown(eval_markdown())
-    with gr.Tab("Kiến trúc & MCP"):
-        gr.Markdown(
-            (ROOT / "docs" / "ARCHITECTURE_DEMO.md").read_text() if (ROOT / "docs" / "ARCHITECTURE_DEMO.md").exists() else ""
-        )
-
-    gr.api(search_law)
-    gr.api(get_article)
-    gr.api(document_status)
 
 if __name__ == "__main__":
-    demo.queue(default_concurrency_limit=2).launch(
-        mcp_server=True,
-        css=CSS,
-        theme=gr.themes.Soft(primary_hue="indigo"),
-    )
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("PORT", 7860)))

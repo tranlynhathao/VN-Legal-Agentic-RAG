@@ -6,10 +6,10 @@ An assistant that answers questions about Vietnamese law from the text of the la
 - The same tools are served over MCP, so Claude, Cursor or any other agent can use them.
 
 **Live demo:** [tranlynhathao--vn-legal-assistant-web.us-east.modal.run](https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run) (the server sleeps when idle; the first visit takes about 30 s to wake it)
-· **MCP endpoint:** `https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/gradio_api/mcp/`
+· **MCP endpoint:** `https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/mcp/`
 · **Index:** [huggingface.co/datasets/nhathao-tran/VN-Legal-Index](https://huggingface.co/datasets/nhathao-tran/VN-Legal-Index)
 
-![The assistant answering a question about the fine for running a red light, with cited sources and the agent's steps](docs/img/demo.png)
+![The demo answering a question about the longest probation period: the intake slip, the numbered receipt with the answer citing S1, the four processing stages with their timings, and the cited clause of Article 25 of the Labour Code with its validity stamp](docs/img/demo.png)
 
 The interface is in Vietnamese. Try *"Thời gian thử việc tối đa là bao lâu?"* (What is the longest allowed probation period?).
 
@@ -108,9 +108,13 @@ LLM_BASE_URL=http://127.0.0.1:11434/v1 LLM_MODEL=qwen3:4b-instruct LLM_API_KEY=o
   VNLAW_INDEX=index uv run python app.py
 ```
 
+Then open http://127.0.0.1:7860. The page shows the agent's steps as they happen and the MCP server answers at `/mcp/`.
+
 With OpenAI, set `LLM_MODEL` (for example `gpt-6-luna`), `LLM_API_KEY` and `LLM_REASONING_EFFORT=none`: newer OpenAI models accept function tools on Chat Completions only with reasoning off. The base URL defaults to OpenAI's; point `LLM_BASE_URL` at any other OpenAI-compatible endpoint, such as Gemini's. Without `LLM_MODEL`, the demo runs in retrieval-only mode.
 
 Questions that reach the LLM are limited on the server: 15 per client per hour (`VNLAW_QUESTIONS_PER_HOUR`) and 200 in total per day (`VNLAW_QUESTIONS_PER_DAY`). Clients are identified by IP address; an IPv6 address counts as its whole /64 block. Behind a reverse proxy that appends to `X-Forwarded-For`, set `VNLAW_TRUSTED_PROXIES` to the number of such proxies, or every visitor shares one quota. Modal passes the visitor's own address and strips the header, so the hosted demo keeps the default 0.
+
+The MCP endpoint refuses requests whose `Host` header is not localhost, which protects a local server from DNS rebinding. A public deployment lists its host names in `VNLAW_PUBLIC_HOSTS` (comma-separated).
 
 Use the tools from an MCP client. Either run a local stdio server:
 
@@ -121,7 +125,7 @@ VNLAW_INDEX=index uv run vnlaw-mcp
 or point the client at the hosted endpoint:
 
 ```json
-{ "mcpServers": { "vn-legal": { "url": "https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/gradio_api/mcp/" } } }
+{ "mcpServers": { "vn-legal": { "url": "https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/mcp/" } } }
 ```
 
 Re-run the evaluations:
@@ -158,9 +162,10 @@ src/vnlaw/
   retrieval.py       dense / hybrid search, RRF, rerank, document lookup and status
   agent.py           tool-calling loop, source ids, citation and leak checks
   guard.py           input filter, untrusted-text wrapping, citation verifier
-  mcp_server.py      stdio MCP server with the same three tools
+  mcp_server.py      MCP server with the same three tools (stdio, or HTTP inside the demo)
   eval_*.py          Zalo benchmark, corpus question set, agent + injection suite
-app.py               Gradio demo (chat, article lookup, evaluation, architecture)
+app.py               FastAPI demo: questions streamed as server-sent events, article lookup, MCP at /mcp/
+web/                 the demo page (HTML, CSS, JS, self-hosted fonts, icons); design notes in DESIGN.md
 deploy/modal_app.py  Modal deployment of the demo
 jobs/                Kaggle GPU jobs: embeddings and reranker scoring
 eval/                questions, results, report
@@ -185,3 +190,5 @@ eval/                questions, results, report
 - **Legal texts:** from [vbpl.vn](https://vbpl.vn) (Ministry of Justice), via the open dataset [`th1nhng0/vietnamese-legal-documents`](https://huggingface.co/datasets/th1nhng0/vietnamese-legal-documents) (CC BY 4.0).
 - **Models:** [`AITeamVN/Vietnamese_Embedding`](https://huggingface.co/AITeamVN/Vietnamese_Embedding) and [`AITeamVN/Vietnamese_Reranker`](https://huggingface.co/AITeamVN/Vietnamese_Reranker) (Apache 2.0).
 - **Benchmark:** Zalo AI 2021 Legal Text Retrieval, as packaged in [`GreenNode/zalo-ai-legal-text-retrieval-vn`](https://huggingface.co/datasets/GreenNode/zalo-ai-legal-text-retrieval-vn).
+- **Fonts:** [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) and [Inter](https://github.com/rsms/inter), both SIL Open Font License 1.1, self-hosted as subsets (`web/fonts/`).
+- **Icons:** [Lucide](https://lucide.dev) (ISC, `web/LICENSE-lucide.txt`).

@@ -7,4 +7,8 @@ __pycache__/
 .env.*
 .ruff_cache/
 .pytest_cache/
-.gradio/
+# design working files
+qa-shots/
+.impeccable/questions/
+.impeccable/review/
+.impeccable/direction-payload.json

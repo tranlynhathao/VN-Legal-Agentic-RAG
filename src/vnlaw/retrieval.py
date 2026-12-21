@@ -103,6 +103,7 @@ class Hit:
         text = self.text if max_chars is None or len(self.text) <= max_chars else self.text[:max_chars] + " …"
         return {
             "uid": self.uid,
+            "doc_id": self.doc_id,
             "ref": self.ref,
             "document": self.doc_name,
             "article": self.number,
@@ -213,9 +214,18 @@ class LegalIndex:
 
     def document_status(self, document: str) -> dict | None:
         ids = self.find_documents(document, limit=1)
-        if not ids:
+        return self.status_of(ids[0]) if ids else None
+
+    def changes_to(self, doc_id: str, limit: int = 3) -> list[dict]:
+        """The documents that replaced, repealed or amended this one, newest first."""
+        status = self.status_of(doc_id)
+        if not status:
+            return []
+        return [r for r in status["related"] if RELATION_ORDER.get(r["relation"], 9) <= 1][:limit]
+
+    def status_of(self, doc_id: str) -> dict | None:
+        if doc_id not in self.docs.index:
             return None
-        doc_id = ids[0]
         d = self.docs.loc[doc_id]
         rel = self.relations
         links = [

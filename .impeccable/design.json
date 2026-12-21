@@ -1,0 +1,149 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-21T04:43:27+00:00",
+ "title": "Design System: Trợ lý pháp luật Việt Nam",
+ "extensions": {
+  "colorMeta": {
+   "primary": {
+    "role": "primary",
+    "displayName": "Form Blue",
+    "canonical": "#24508A",
+    "tonalRamp": [
+     "#F0F5FB",
+     "#DDE7F3",
+     "#24508A",
+     "#1F4170",
+     "#1B3558"
+    ]
+   },
+   "stamp-red": {
+    "role": "error",
+    "displayName": "Stamp Red",
+    "canonical": "#B42318",
+    "tonalRamp": [
+     "#FDF2F1",
+     "#F0C8C4",
+     "#B42318"
+    ]
+   },
+   "ground": {
+    "role": "neutral",
+    "displayName": "Counter Ground",
+    "canonical": "#F2F4F7",
+    "tonalRamp": [
+     "#FFFFFF",
+     "#F2F4F7",
+     "#D6DDE7",
+     "#A9B5C5",
+     "#5B6577",
+     "#485365",
+     "#172131"
+    ]
+   }
+  },
+  "typographyMeta": {
+   "figures": {
+    "displayName": "Figures",
+    "purpose": "Digits and their punctuation only, tabular, for every number that is compared or scanned."
+   },
+   "stamp": {
+    "displayName": "Stamp",
+    "purpose": "Validity stamps; the only uppercase text."
+   }
+  },
+  "shadows": [],
+  "motion": [
+   {
+    "name": "state-change",
+    "value": "150ms cubic-bezier(0.16, 1, 0.3, 1)",
+    "purpose": "Hover, focus and colour changes."
+   },
+   {
+    "name": "stamp",
+    "value": "220ms cubic-bezier(0.16, 1, 0.3, 1), scale .72 to 1",
+    "purpose": "A process stage is stamped done."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "stack",
+    "value": "1040px"
+   },
+   {
+    "name": "compact",
+    "value": "640px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Primary Button",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "Submits the slip or a lookup.",
+   "html": "<button class=\"ds-btn\">Gửi câu hỏi</button>",
+   "css": ".ds-btn{font:600 15px/1 'Be Vietnam Pro',system-ui,sans-serif;min-height:44px;padding:0 24px;border:0;border-radius:4px;background:#24508A;color:#fff;cursor:pointer;transition:background-color 150ms cubic-bezier(.16,1,.3,1)}.ds-btn:hover{background:#1B3558}"
+  },
+  {
+   "name": "Field",
+   "kind": "input",
+   "refersTo": "slip",
+   "description": "Numbered form field.",
+   "html": "<label class=\"ds-label\"><span>1.</span> Nội dung câu hỏi</label><textarea class=\"ds-input\" placeholder=\"Ví dụ: Thời gian thử việc tối đa là bao lâu?\"></textarea>",
+   "css": ".ds-label{display:block;font:600 13px/1.45 'Be Vietnam Pro',sans-serif;color:#172131;margin-bottom:8px}.ds-label span{color:#24508A}.ds-input{width:100%;font:400 17px/1.55 'Be Vietnam Pro',sans-serif;border:1px solid #A9B5C5;border-radius:4px;padding:12px;color:#172131}.ds-input:focus{outline:none;border-color:#24508A;box-shadow:0 0 0 3px #DDE7F3}"
+  },
+  {
+   "name": "Validity Stamp",
+   "kind": "chip",
+   "refersTo": "stamp-changed",
+   "description": "Status of the document an article belongs to.",
+   "html": "<span class=\"ds-stamp ok\">Còn hiệu lực</span> <span class=\"ds-stamp changed\">Hết hiệu lực một phần</span>",
+   "css": ".ds-stamp{display:inline-block;padding:1px 7px;font:700 12px/1.5 'Be Vietnam Pro',sans-serif;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:3px}.ds-stamp.ok{color:#24508A}.ds-stamp.changed{color:#B42318}"
+  },
+  {
+   "name": "Tabs",
+   "kind": "nav",
+   "refersTo": "masthead",
+   "description": "Four views on the masthead band.",
+   "html": "<nav class=\"ds-tabs\"><a aria-selected=\"true\">Hỏi đáp</a><a>Tra cứu điều luật</a><a>Đánh giá</a><a>Kiến trúc &amp; MCP</a></nav>",
+   "css": ".ds-tabs{display:flex;gap:4px;background:#1B3558;padding:0 24px}.ds-tabs a{padding:12px;color:#C9D6E8;font:500 13px/1.4 'Be Vietnam Pro',sans-serif;border-bottom:3px solid transparent}.ds-tabs a[aria-selected=true]{color:#fff;font-weight:600;border-bottom-color:#fff}"
+  }
+ ],
+ "narrative": {
+  "northStar": "Phiếu biên nhận một cửa",
+  "overview": "The demo is drawn as the paperwork of a one-stop public service counter: a numbered intake slip, the counter's four processing stages lit by the agent's real tool calls, and a numbered receipt with its legal grounds beside it. White paper, a deep blue band, hairlines and navy ink; red only where the law has changed.",
+  "keyCharacteristics": [
+   "Numbered form fields",
+   "Live four-stage process with real timings",
+   "Outlined validity stamps",
+   "Tabular figures for every number",
+   "No shadows"
+  ],
+  "rules": [
+   {
+    "name": "Red Means Changed",
+    "body": "Stamp red is reserved for validity changes, warnings and errors.",
+    "section": "colors"
+   },
+   {
+    "name": "Figures Align",
+    "body": "Every compared or scanned number uses the tabular figures face.",
+    "section": "typography"
+   },
+   {
+    "name": "Hairlines, Not Shadows",
+    "body": "Depth comes from 1 px rules and the tinted slip head.",
+    "section": "elevation"
+   }
+  ],
+  "dos": [
+   "Do show the agent's real steps and timings.",
+   "Do put cited sources first and highlight the cited points."
+  ],
+  "donts": [
+   "Don't use chat bubbles.",
+   "Don't size source cards by rank.",
+   "Don't add emoji or decorative icons."
+  ]
+ }
+}

@@ -1,0 +1,644 @@
+// Trợ lý pháp luật Việt Nam: page behaviour. No framework; the agent's steps arrive as server-sent events.
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const ICONS = new URL("./icons.svg", import.meta.url).pathname + new URL(import.meta.url).search;
+const icon = (name) => `<svg aria-hidden="true"><use href="${ICONS}#i-${name}"/></svg>`;
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+const nf = new Intl.NumberFormat("vi-VN");
+const seconds = (ms) =>
+  `${(ms / 1000).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} giây`;
+const pad = (n) => String(n).padStart(4, "0");
+
+const STATUS = {
+  "Còn hiệu lực": "ok",
+  "Hết hiệu lực một phần": "changed",
+  "Chưa có hiệu lực": "pending",
+};
+const FLAG_TEXT = {
+  no_citations: "Câu trả lời không dẫn căn cứ nào; hãy đối chiếu các Điều bên cạnh trước khi dùng.",
+  unknown_citations: "Mô hình dẫn mã căn cứ không có trong kết quả tra cứu; các mã đó đã bị gỡ khỏi câu trả lời.",
+  suspicious_source:
+    "Một Điều tra được có đoạn giống chỉ dẫn cho máy; nội dung đó được coi là dữ liệu và không được làm theo.",
+  input_blocked: "Câu hỏi có dấu hiệu yêu cầu thay đổi chỉ dẫn của hệ thống nên không được xử lý.",
+  output_blocked: "Câu trả lời bị chặn vì có dấu hiệu làm lộ chỉ dẫn nội bộ.",
+};
+
+// ------------------------------------------------------------------ tabs
+const TABS = ["hoi-dap", "tra-cuu", "danh-gia", "kien-truc"];
+const loaded = new Set();
+
+function showTab(id, focus = false) {
+  if (!TABS.includes(id)) id = "hoi-dap";
+  for (const t of TABS) {
+    const tab = $(`#tab-${t}`);
+    const on = t === id;
+    tab.setAttribute("aria-selected", String(on));
+    tab.tabIndex = on ? 0 : -1;
+    $(`#view-${t}`).hidden = !on;
+    if (on && focus) tab.focus();
+  }
+  if (id === "danh-gia" && !loaded.has(id)) loadDoc("/api/report", "#report", id);
+  if (id === "kien-truc" && !loaded.has(id)) loadDoc("/api/architecture", "#architecture", id);
+}
+
+async function loadDoc(url, target, id) {
+  loaded.add(id);
+  try {
+    const res = await fetch(url);
+    const { html } = await res.json();
+    $(target).innerHTML = html || '<p class="empty">Chưa có nội dung.</p>';
+  } catch {
+    loaded.delete(id);
+    $(target).innerHTML = '<p class="empty">Không tải được nội dung. Hãy tải lại trang.</p>';
+  }
+}
+
+$$('[role="tab"]').forEach((tab, i, all) => {
+  tab.addEventListener("click", (e) => {
+    e.preventDefault();
+    const id = tab.getAttribute("href").slice(1);
+    history.replaceState(null, "", `#${id}`);
+    showTab(id);
+  });
+  tab.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = all[(i + step + all.length) % all.length];
+    history.replaceState(null, "", next.getAttribute("href"));
+    showTab(next.getAttribute("href").slice(1), true);
+  });
+});
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+
+// ------------------------------------------------------------------ meta
+let META = { examples: [], model: null };
+async function loadMeta() {
+  try {
+    META = await (await fetch("/api/meta")).json();
+  } catch {
+    return;
+  }
+  $('[data-fact="documents"]').textContent = nf.format(META.documents);
+  $('[data-fact="articles"]').textContent = nf.format(META.articles);
+  if (META.newest) $('[data-fact="newest"]').textContent = META.newest;
+  $("#samples").innerHTML = META.examples
+    .map((q) => `<li><button type="button" data-sample="${esc(q)}">${esc(q)}</button></li>`)
+    .join("");
+  $("#rerank").checked = !!META.rerank_default;
+  $("#mcp-config").textContent = JSON.stringify(
+    { mcpServers: { "vn-legal": { url: `${location.origin}/mcp/` } } },
+    null,
+    2,
+  );
+  if (!META.model) {
+    $("#question-help").textContent =
+      "Bản demo này chưa được cấu hình mô hình ngôn ngữ: câu hỏi chỉ được dùng để tìm các Điều liên quan nhất.";
+  }
+}
+
+// ------------------------------------------------------------------ answer rendering
+function inline(text) {
+  return esc(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(
+      /\[(S\d+)\]/g,
+      (_, id) => `<a class="cite num" href="#src-${id}" data-cite="${id}" aria-label="Căn cứ ${id}">${id}</a>`,
+    );
+}
+
+function renderAnswer(text) {
+  const blocks = String(text || "")
+    .trim()
+    .split(/\n{2,}/);
+  return blocks
+    .map((block) => {
+      const lines = block.split("\n");
+      if (lines.every((l) => /^\s*[-*•]\s+/.test(l))) {
+        return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^\s*[-*•]\s+/, ""))}</li>`).join("")}</ul>`;
+      }
+      if (lines.every((l) => /^\s*\d+[.)]\s+/.test(l))) {
+        return `<ol>${lines.map((l) => `<li>${inline(l.replace(/^\s*\d+[.)]\s+/, ""))}</li>`).join("")}</ol>`;
+      }
+      const cls = /^Thông tin chỉ để tham khảo/.test(block) ? ' class="disclaimer"' : "";
+      return `<p${cls}>${lines.map(inline).join("<br>")}</p>`;
+    })
+    .join("");
+}
+
+// "điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP. [S4]": the clauses, points and articles named before each citation belong to it
+function citedClauses(answer) {
+  const out = {};
+  for (const para of String(answer || "").split(/\n+/)) {
+    let pending = [];
+    let pendingNamed = [];
+    for (const sentence of para.split(/(?<=[.!?;])\s+/)) {
+      const refs = [...sentence.matchAll(/(?:điểm\s+([a-zđ])\s*,?\s*)?khoản\s+(\d+)/gi)].map((m) => ({
+        point: m[1],
+        clause: m[2],
+      }));
+      const named = [...sentence.matchAll(/Điều\s+(\d+)\b[^[\n]{0,80}?(\d+\/\d{4}\/[\wĐđ-]+)/g)].map((m) => ({
+        article: m[1],
+        number: m[2],
+      }));
+      pending.push(...refs);
+      pendingNamed.push(...named);
+      const ids = [...sentence.matchAll(/\[(S\d+)\]/g)].map((m) => m[1]);
+      if (!ids.length) continue;
+      for (const id of ids) {
+        out[id] ||= { refs: [], named: [] };
+        out[id].refs.push(...pending);
+        out[id].named.push(...pendingNamed);
+      }
+      pending = [];
+      pendingNamed = [];
+    }
+  }
+  return out;
+}
+
+// the cited clauses of an article, each with its lead-in line; the cited point marked
+function clauseText(text, refs) {
+  const lines = text.split("\n");
+  const clauses = new Map();
+  for (const { clause, point } of refs) {
+    const start = lines.findIndex((l) => l.startsWith(`${clause}. `));
+    if (start < 0) continue;
+    let end = lines.findIndex((l, i) => i > start && /^\d+\.\s/.test(l));
+    if (end < 0) end = lines.length;
+    const entry = clauses.get(clause) || { start, end, points: new Set() };
+    if (point) entry.points.add(point.toLowerCase());
+    clauses.set(clause, entry);
+  }
+  if (!clauses.size) return null;
+  return [...clauses.values()]
+    .sort((a, b) => a.start - b.start)
+    .map(({ start, end, points }) =>
+      lines
+        .slice(start, end)
+        .map((l) => {
+          const p = /^([a-zđ])\)\s/.exec(l)?.[1];
+          return p && points.has(p) ? `<mark>${esc(l)}</mark>` : esc(l);
+        })
+        .join("\n"),
+    )
+    .join("\n…\n");
+}
+
+function excerptOf(s, refs) {
+  const text = s.text || "";
+  const cited = refs?.length ? clauseText(text, refs) : null;
+  if (cited) return { html: cited, label: "Khoản được dẫn" };
+  if (text.length <= 1500 || !s.excerpt) return { html: esc(text.slice(0, 1500)) };
+  return { html: esc(`… ${s.excerpt.slice(0, 1500)} …`) };
+}
+
+function sourceCard(id, s, { cited = null, score = false, refs = null } = {}) {
+  const excerpt = excerptOf(s, refs);
+  const kind = STATUS[s.status] || "pending";
+  const changes = (s.changes || [])
+    .map(
+      (c) =>
+        `<li>${esc(c.relation[0].toUpperCase() + c.relation.slice(1))} <b>${esc(c.number || c.document)}</b>${c.issued ? ` <span class="num">(${esc(c.issued)})</span>` : ""}</li>`,
+    )
+    .join("");
+  const state = cited === null ? "" : cited ? " is-cited" : " is-uncited";
+  const label = `<span class="source__id num">${esc(id)}</span>`;
+  return `<article class="source${state}" id="src-${esc(id.replace("#", "r"))}" tabindex="-1">
+    <div class="source__head">${label}<span class="source__ref">${esc(s.ref)}</span>
+      <span class="stamp stamp--${kind}">${esc(s.status || "Chưa rõ")}</span>
+      ${score ? `<span class="score num">điểm ${Number(s.score).toLocaleString("vi-VN", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>` : ""}</div>
+    <p class="source__title">${esc(s.title)}</p>
+    ${changes ? `<ul class="source__changes">${changes}</ul>` : ""}
+    ${excerpt.label ? `<p class="source__label">${excerpt.label}</p>` : ""}
+    <div class="source__text">${excerpt.html}</div>
+    <button class="source__more" type="button" aria-expanded="false">Xem thêm trích đoạn</button>
+    ${s.issued ? `<p class="source__foot">Văn bản ban hành ngày <span class="num">${esc(s.issued)}</span></p>` : ""}
+  </article>`;
+}
+
+function bindCards(root) {
+  $$(".source", root).forEach((card) => {
+    const text = $(".source__text", card);
+    const btn = $(".source__more", card);
+    if (text.scrollHeight <= text.clientHeight + 4) {
+      btn.remove();
+      text.classList.add("is-open");
+      return;
+    }
+    btn.addEventListener("click", () => {
+      const open = text.classList.toggle("is-open");
+      btn.setAttribute("aria-expanded", String(open));
+      btn.textContent = open ? "Thu gọn" : "Xem thêm trích đoạn";
+    });
+  });
+}
+
+// an article the answer names in words ("Điều 7 Nghị định 168/2024/NĐ-CP") even without its [S#]
+function named(answer, s) {
+  const number = (s.document.match(/\d+\/\d{4}\/[\wĐđ-]+/) || [])[0];
+  return !!number && answer.includes(number) && new RegExp(`Điều\\s+${s.article}(?!\\d)`).test(answer);
+}
+
+// the answer names an article for [S#] that is not the article behind S#
+function mismatches(sources, info) {
+  const out = {};
+  for (const [id, { named }] of Object.entries(info)) {
+    const s = sources[id];
+    if (!s || !named.length) continue;
+    if (!named.some((n) => n.article === s.article && s.document.includes(n.number))) out[id] = named[0];
+  }
+  return out;
+}
+
+function renderSources(sources, cited, info = {}, answer = "", wrong = {}) {
+  const ids = Object.keys(sources);
+  const rank = (id) => (cited.has(id) ? 0 : named(answer, sources[id]) ? 1 : 2);
+  const order = [...ids].sort((a, b) => rank(a) - rank(b));
+  const box = $("#sources");
+  $("#sources-count").textContent = ids.length ? `(${ids.length})` : "";
+  box.innerHTML = ids.length
+    ? order
+        .map((id) =>
+          sourceCard(id, sources[id], {
+            cited: cited.size ? cited.has(id) : null,
+            refs: wrong[id] ? null : info[id]?.refs,
+          }),
+        )
+        .join("")
+    : '<p class="empty">Không có Điều luật nào được dùng cho câu hỏi này.</p>';
+  bindCards(box);
+}
+
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-cite]");
+  if (!a) return;
+  e.preventDefault();
+  const card = $(`#src-${a.dataset.cite}`);
+  if (!card) return;
+  card.scrollIntoView({
+    block: "nearest",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+  card.focus({ preventScroll: true });
+  card.classList.remove("is-flash");
+  void card.offsetWidth;
+  card.classList.add("is-flash");
+  setTimeout(() => card.classList.remove("is-flash"), 1600);
+});
+
+// ------------------------------------------------------------------ process stages
+const stageEl = (name) => $(`.stage[data-stage="${name}"]`);
+function setStage(name, state, time) {
+  const el = stageEl(name);
+  el.dataset.state = state;
+  if (time !== undefined) $(".stage__time", el).textContent = time === null ? "" : seconds(time);
+}
+const spent = { search: 0, validity: 0 };
+function addTime(name, ms) {
+  spent[name] += ms || 0;
+  $(".stage__time", stageEl(name)).textContent = seconds(spent[name]);
+}
+function logStage(name, html) {
+  $(".stage__log", stageEl(name)).insertAdjacentHTML("beforeend", `<li>${html}</li>`);
+}
+function resetProcess() {
+  spent.search = 0;
+  spent.validity = 0;
+  $("#process").dataset.run = "1";
+  for (const el of $$(".stage")) {
+    el.dataset.state = "idle";
+    $(".stage__time", el).textContent = "";
+    $(".stage__log", el).innerHTML = "";
+  }
+  $("#metrics").hidden = true;
+}
+
+function describeTool(step) {
+  const a = step.args || {};
+  const found = (step.results || []).length;
+  const ms = `<span class="ms num">${seconds(step.ms)}</span>`;
+  if (step.name === "search_law") {
+    const where = a.document ? ` trong ${esc(a.document)}` : "";
+    return `<span class="verb">Tìm</span><span class="what">“${esc(a.query)}”${where} → <span class="num">${found}</span> Điều</span>${ms}`;
+  }
+  if (step.name === "get_article") {
+    return `<span class="verb">Đọc</span><span class="what">Điều ${esc(a.article)} ${esc(a.document)}${found ? "" : ' <span class="warn">không tìm thấy</span>'}</span>${ms}`;
+  }
+  if (step.name === "document_status") {
+    return `<span class="verb">Kiểm tra</span><span class="what">${esc(a.document)}</span>${ms}`;
+  }
+  return `<span class="verb">${esc(step.name)}</span><span class="what"></span>${ms}`;
+}
+
+// ------------------------------------------------------------------ ask
+const form = $("#ask-form");
+const box = $("#question");
+const askBtn = $("#ask-btn");
+let slipNo = 1;
+let thread = [];
+let busy = false;
+
+function receiptHead(no) {
+  const now = new Date();
+  const time = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  const date = now.toLocaleDateString("vi-VN");
+  return `<div class="receipt__head"><span>Phiếu số <b class="num">${pad(no)}</b></span><span class="num">${time} · ${date}</span></div>`;
+}
+
+function setBusy(on) {
+  busy = on;
+  askBtn.setAttribute("aria-busy", String(on));
+  askBtn.disabled = on;
+  askBtn.querySelector("use").setAttribute("href", `${ICONS}#i-${on ? "loader-circle" : "send"}`);
+  askBtn.querySelector("span").textContent = on ? "Đang xử lý…" : "Gửi câu hỏi";
+}
+
+function showError(msg) {
+  const err = $("#question-error");
+  err.textContent = msg;
+  err.hidden = !msg;
+  box.setAttribute("aria-invalid", msg ? "true" : "false");
+}
+
+async function ask(question) {
+  if (busy) return;
+  question = question.trim();
+  if (!question) {
+    showError("Hãy nhập nội dung câu hỏi.");
+    box.focus();
+    return;
+  }
+  showError("");
+  $(".slip__foot").hidden = true;
+  setBusy(true);
+  resetProcess();
+  const t0 = performance.now();
+  const elapsed = () => performance.now() - t0;
+  setStage("receive", "active");
+
+  const no = slipNo++;
+  $("#slip-no").textContent = pad(slipNo);
+  const receipt = document.createElement("article");
+  receipt.className = "receipt";
+  receipt.setAttribute("aria-busy", "true");
+  receipt.innerHTML = `${receiptHead(no)}<h3 class="receipt__q">${esc(question)}</h3>
+    <div class="receipt__a"><p class="receipt__pending">${icon("loader-circle")}<span>Đang tiếp nhận câu hỏi…</span></p></div>`;
+  $("#receipts").prepend(receipt);
+  if (matchMedia("(max-width: 1040px)").matches) receipt.scrollIntoView({ block: "start", behavior: "smooth" });
+  const pending = () => $(".receipt__pending span", receipt);
+  let received = false;
+  let searched = false;
+  const markReceived = () => {
+    if (received) return;
+    received = true;
+    setStage("receive", "done");
+    logStage(
+      "receive",
+      '<span class="verb">Hợp lệ</span><span class="what">Câu hỏi được chuyển cho agent</span><span></span>',
+    );
+  };
+
+  let res;
+  try {
+    res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, history: thread.slice(-6) }),
+    });
+  } catch {
+    return fail(receipt, "Không kết nối được tới máy chủ. Kiểm tra mạng rồi gửi lại.");
+  }
+  if (res.status === 429) {
+    const body = await res.json().catch(() => ({}));
+    setStage("receive", "warn", elapsed());
+    return fail(receipt, body.message || "Bạn đã hỏi quá nhiều trong thời gian ngắn. Hãy thử lại sau.");
+  }
+  if (!res.ok || !res.body) {
+    return fail(receipt, "Máy chủ không xử lý được câu hỏi. Hãy thử lại sau ít phút.");
+  }
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    let cut;
+    while ((cut = buffer.indexOf("\n\n")) >= 0) {
+      const chunk = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      const event = /^event: (.+)$/m.exec(chunk)?.[1];
+      const data = JSON.parse(/^data: (.*)$/m.exec(chunk)?.[1] || "null");
+      if (event === "received") {
+        markReceived();
+        setStage("search", "active");
+        pending().textContent = "Agent đang chọn cách tra cứu…";
+      } else if (event === "step") {
+        markReceived();
+        if (data.type === "llm") {
+          if (data.tool_calls) {
+            addTime("search", data.ms);
+            pending().textContent = "Agent đang tra cứu văn bản…";
+          } else {
+            if (searched) setStage("search", "done");
+            setStage("answer", "active", data.ms);
+            pending().textContent = "Đang kiểm tra trích dẫn…";
+          }
+        } else if (data.type === "tool") {
+          const stage = data.name === "document_status" ? "validity" : "search";
+          if (stage === "validity") setStage("validity", "active");
+          else searched = true;
+          addTime(stage, data.ms);
+          logStage(stage, describeTool(data));
+        }
+      } else if (event === "result") {
+        finish(receipt, question, data, elapsed());
+      } else if (event === "error") {
+        fail(receipt, data.message);
+      }
+    }
+  }
+  setBusy(false);
+}
+
+function finish(receipt, question, r, ms) {
+  const info = citedClauses(r.answer);
+  const wrong = mismatches(r.sources, info);
+  const blocked = r.flags.some((f) => f.startsWith("input_blocked"));
+  if (blocked) {
+    setStage("receive", "warn", ms);
+    ["search", "validity", "answer"].forEach((s) => setStage(s, "skipped", null));
+  } else {
+    if (stageEl("receive").dataset.state !== "done") setStage("receive", "done");
+    setStage("search", $(".stage__log", stageEl("search")).children.length ? "done" : "skipped");
+    // validity: summarise the status of every article used
+    const counts = {};
+    Object.values(r.sources).forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));
+    const changed = Object.values(r.sources).filter((s) => (s.changes || []).length).length;
+    Object.entries(counts).forEach(([status, n]) =>
+      logStage(
+        "validity",
+        `<span class="verb verb--plain">${esc(status)}</span><span class="what"><span class="num">${n}</span> Điều</span><span></span>`,
+      ),
+    );
+    if (changed)
+      logStage(
+        "validity",
+        `<span class="verb warn">Đã thay đổi</span><span class="what"><span class="num">${changed}</span> Điều thuộc văn bản đã được sửa đổi, thay thế hoặc bãi bỏ một phần</span><span></span>`,
+      );
+    setStage("validity", Object.keys(counts).length ? "done" : "skipped");
+    const cited = r.citations?.cited || [];
+    const warn = r.flags.length > 0 || Object.keys(wrong).length > 0;
+    logStage(
+      "answer",
+      cited.length
+        ? `<span class="verb">Dẫn</span><span class="what">${cited.map((c) => `<a class="cite num" href="#src-${c}" data-cite="${c}">${c}</a>`).join(" ")}, mọi mã đều có trong kết quả tra cứu</span><span></span>`
+        : '<span class="verb warn">Không dẫn</span><span class="what">Câu trả lời không dẫn căn cứ</span><span></span>',
+    );
+    for (const [id, n] of Object.entries(wrong))
+      logStage(
+        "answer",
+        `<span class="verb warn">Lệch mã</span><span class="what">${esc(id)} là ${esc(r.sources[id].ref)}, không phải Điều ${esc(n.article)} ${esc(n.number)}</span><span></span>`,
+      );
+    setStage("answer", warn ? "warn" : "done");
+  }
+
+  const flags = r.flags.map((f) => FLAG_TEXT[f.split(":")[0]]).filter(Boolean);
+  for (const [id, n] of Object.entries(wrong)) {
+    flags.push(
+      `Câu trả lời ghi Điều ${n.article} ${n.number} nhưng gắn mã ${id}, là ${r.sources[id].ref}. Hãy đối chiếu đúng văn bản trước khi dùng.`,
+    );
+  }
+  receipt.removeAttribute("aria-busy");
+  $(".receipt__a", receipt).innerHTML = renderAnswer(r.answer || "Không có câu trả lời.");
+  if (flags.length)
+    receipt.insertAdjacentHTML(
+      "beforeend",
+      `<div class="receipt__flags" role="note">${flags.map(esc).join("<br>")}</div>`,
+    );
+
+  const m = $("#metrics");
+  m.hidden = false;
+  $('[data-metric="latency"]', m).textContent = seconds(r.latency_ms);
+  $('[data-metric="calls"]', m).textContent = nf.format(r.usage.llm_calls || 0);
+  $('[data-metric="tokens"]', m).textContent =
+    `${nf.format(r.usage.prompt_tokens || 0)} / ${nf.format(r.usage.completion_tokens || 0)}`;
+
+  renderSources(r.sources, new Set(r.citations?.cited || []), info, r.answer || "", wrong);
+  thread.push({ role: "user", content: question }, { role: "assistant", content: r.answer || "" });
+  $("#new-btn").hidden = false;
+}
+
+function fail(receipt, message) {
+  receipt.classList.add("receipt--error");
+  receipt.removeAttribute("aria-busy");
+  $(".receipt__a", receipt).innerHTML = `<p>${esc(message)}</p>`;
+  for (const el of $$(".stage")) if (el.dataset.state === "active") el.dataset.state = "warn";
+  setBusy(false);
+}
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = box.value;
+  ask(q).then(() => {
+    if (!$("#question-error").textContent) box.value = "";
+  });
+});
+box.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+box.addEventListener("input", () => {
+  if (box.value.trim()) showError("");
+});
+$("#samples").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sample]");
+  if (!b) return;
+  box.value = b.dataset.sample;
+  form.requestSubmit();
+});
+$("#new-btn").addEventListener("click", () => {
+  thread = [];
+  $("#receipts").innerHTML = "";
+  resetProcess();
+  delete $("#process").dataset.run;
+  $("#sources").innerHTML =
+    '<p class="empty">Các Điều luật được dùng để trả lời sẽ hiện ở đây, kèm tình trạng hiệu lực và văn bản đã sửa đổi hay thay thế chúng.</p>';
+  $("#sources-count").textContent = "";
+  $("#new-btn").hidden = true;
+  $(".slip__foot").hidden = false;
+  box.focus();
+});
+
+// ------------------------------------------------------------------ lookup
+$("#search-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  const out = $("#search-results");
+  const timing = $("#search-timing");
+  if (!q) {
+    $("#q").focus();
+    timing.textContent = "Hãy nhập nội dung cần tìm.";
+    return;
+  }
+  const btn = $("#search-btn");
+  const rerank = $("#rerank").checked;
+  btn.setAttribute("aria-busy", "true");
+  btn.disabled = true;
+  btn.querySelector("span").textContent = rerank ? "Đang tìm và xếp hạng lại…" : "Đang tìm…";
+  timing.textContent = "";
+  try {
+    const params = new URLSearchParams({ q, document: $("#doc").value.trim(), rerank: String(rerank) });
+    const data = await (await fetch(`/api/search?${params}`)).json();
+    if (data.error === "document_not_found") {
+      out.innerHTML =
+        '<p class="empty">Không tìm thấy văn bản khớp với tên hay số hiệu đã nhập. Hãy thử “Bộ luật Lao động” hoặc “168/2024/NĐ-CP”.</p>';
+    } else if (!data.results.length) {
+      out.innerHTML = '<p class="empty">Không có Điều nào phù hợp. Hãy diễn đạt lại bằng từ ngữ của văn bản luật.</p>';
+    } else {
+      out.innerHTML = data.results.map((s, i) => sourceCard(`#${i + 1}`, s, { score: true })).join("");
+      bindCards(out);
+      const names = {
+        embed: "mã hoá câu hỏi",
+        dense: "tìm vector",
+        bm25: "BM25",
+        fuse: "gộp RRF",
+        rerank: "xếp hạng lại",
+        total: "tổng",
+      };
+      const parts = Object.entries(data.timing).map(
+        ([k, v]) => `${names[k.replace("_ms", "")] || k} ${nf.format(Math.round(v))} ms`,
+      );
+      timing.textContent = `${data.results.length} Điều · ${parts.join(" · ")}`;
+    }
+  } catch {
+    out.innerHTML = '<p class="empty">Không kết nối được tới máy chủ. Hãy thử lại.</p>';
+  } finally {
+    btn.removeAttribute("aria-busy");
+    btn.disabled = false;
+    btn.querySelector("span").textContent = "Tìm điều luật";
+  }
+});
+
+// ------------------------------------------------------------------ copy MCP config
+$("#copy-mcp").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText($("#mcp-config").textContent);
+    btn.querySelector("span").textContent = "Đã sao chép";
+  } catch {
+    btn.querySelector("span").textContent = "Hãy chọn và sao chép thủ công";
+  }
+  setTimeout(() => (btn.querySelector("span").textContent = "Sao chép"), 2000);
+});
+
+loadMeta();
+showTab(location.hash.slice(1));
