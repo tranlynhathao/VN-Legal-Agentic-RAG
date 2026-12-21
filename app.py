@@ -28,7 +28,7 @@ from vnlaw.retrieval import LegalIndex, load_stats
 
 ROOT = Path(__file__).parent
 INDEX_DIR = Path(os.environ.get("VNLAW_INDEX", ROOT / "index"))
-INDEX_REPO = os.environ.get("VNLAW_INDEX_REPO", "nhathao-tran/vn-legal-index")
+INDEX_REPO = os.environ.get("VNLAW_INDEX_REPO", "nhathao-tran/VN-Legal-Index")
 QUOTA = QuestionQuota(
     per_client=int(os.environ.get("VNLAW_QUESTIONS_PER_HOUR", 15)),
     daily_total=int(os.environ.get("VNLAW_QUESTIONS_PER_DAY", 500)),

@@ -5,7 +5,7 @@ An assistant that answers questions about Vietnamese law from the text of the la
 - It answers only from what it retrieved, citing each claim with a source id that links to the article.
 - The same tools are served over MCP, so Claude, Cursor or any other agent can use them.
 
-**Live demo:** [huggingface.co/spaces/nhathao-tran/vn-legal-assistant](https://huggingface.co/spaces/nhathao-tran/vn-legal-assistant)
+**Live demo:** [huggingface.co/spaces/nhathao-tran/VN-Legal-Assistant](https://huggingface.co/spaces/nhathao-tran/VN-Legal-Assistant)
 · **MCP endpoint:** `https://nhathao-tran-vn-legal-assistant.hf.space/gradio_api/mcp/`
 
 The interface is in Vietnamese. Try *"Thời gian thử việc tối đa là bao lâu?"* (What is the longest allowed probation period?).
@@ -95,7 +95,7 @@ uv run python -m vnlaw.build_index --corpus data/corpus --out index --device mps
 Or download the prebuilt index:
 
 ```bash
-hf download nhathao-tran/vn-legal-index --repo-type dataset --local-dir index
+hf download nhathao-tran/VN-Legal-Index --repo-type dataset --local-dir index
 ```
 
 Run the demo with any OpenAI-compatible model, for example a local Ollama:
