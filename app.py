@@ -5,6 +5,7 @@ Environment:
   VNLAW_INDEX_REPO   Hugging Face dataset repo holding the index (default below)
   LLM_MODEL, LLM_BASE_URL, LLM_API_KEY   any OpenAI-compatible chat endpoint
   VNLAW_RERANK       1 to rerank with the cross-encoder (needs a GPU to be fast), 0 (default) to skip
+  VNLAW_QUESTIONS_PER_HOUR, VNLAW_QUESTIONS_PER_DAY   LLM questions allowed per client per hour (15) and in total per day (500)
 """
 
 from __future__ import annotations
@@ -20,12 +21,20 @@ import gradio as gr
 sys.path.insert(0, str(Path(__file__).parent / "src"))  # the Space runs from a plain checkout
 
 from vnlaw.agent import LegalAgent, LLMConfig
+from vnlaw.ratelimit import QuestionQuota, client_id
 from vnlaw.retrieval import LegalIndex, load_stats
 
 ROOT = Path(__file__).parent
 INDEX_DIR = Path(os.environ.get("VNLAW_INDEX", ROOT / "index"))
 INDEX_REPO = os.environ.get("VNLAW_INDEX_REPO", "nhathao-tran/vn-legal-index")
-MAX_QUESTIONS_PER_SESSION = int(os.environ.get("VNLAW_SESSION_LIMIT", 15))
+QUOTA = QuestionQuota(
+    per_client=int(os.environ.get("VNLAW_QUESTIONS_PER_HOUR", 15)),
+    daily_total=int(os.environ.get("VNLAW_QUESTIONS_PER_DAY", 500)),
+)
+QUOTA_MESSAGES = {
+    "client": "Bạn đã hỏi quá nhiều trong một giờ qua. Hãy thử lại sau ít phút, hoặc dùng tab Tra cứu điều luật (không giới hạn).",
+    "daily": "Bản demo đã dùng hết lượt hỏi của hôm nay. Hãy quay lại vào ngày mai, hoặc dùng tab Tra cứu điều luật.",
+}
 
 if not (INDEX_DIR / "emb.npy").exists():
     from huggingface_hub import snapshot_download
@@ -107,14 +116,8 @@ def metrics_html(result) -> str:
     )
 
 
-def chat(message: str, history: list[dict], asked: int):
+def chat(message: str, history: list[dict], request: gr.Request):
     history = history + [{"role": "user", "content": message}]
-    if asked >= MAX_QUESTIONS_PER_SESSION:
-        history.append(
-            {"role": "assistant", "content": "Bạn đã dùng hết lượt hỏi của phiên này. Hãy tải lại trang để bắt đầu phiên mới."}
-        )
-        yield history, gr.skip(), gr.skip(), gr.skip(), asked
-        return
     if AGENT is None:
         hits, trace = INDEX.search(message, k=5)
         sources = {f"S{i + 1}": h.to_dict() for i, h in enumerate(hits)}
@@ -125,7 +128,16 @@ def chat(message: str, history: list[dict], asked: int):
                 "content": f"Bản demo này chưa được cấu hình LLM, nên chỉ trả về các Điều liên quan nhất:\n\n{refs}",
             }
         )
-        yield history, source_cards(sources), [["search_law", message, trace["total_ms"]]], "", asked + 1
+        yield history, source_cards(sources), [["search_law", message, trace["total_ms"]]], ""
+        return
+
+    # the quota lives on the server: reloading the page does not reset it
+    refused = QUOTA.take(
+        client_id(dict(request.headers) if request else None, request.client.host if request and request.client else None)
+    )
+    if refused:
+        history.append({"role": "assistant", "content": QUOTA_MESSAGES[refused]})
+        yield history, gr.skip(), gr.skip(), gr.skip()
         return
 
     history.append({"role": "assistant", "content": "⏳ Đang tra cứu…"})
@@ -139,15 +151,15 @@ def chat(message: str, history: list[dict], asked: int):
                     history[-1]["content"] = (
                         f"⏳ Đang tra cứu: `{payload['name']}` {json.dumps(payload.get('args', {}), ensure_ascii=False)}"
                     )
-                yield history, gr.skip(), trace_rows(steps), gr.skip(), asked
+                yield history, gr.skip(), trace_rows(steps), gr.skip()
             else:
                 history[-1]["content"] = payload.answer or "Không có câu trả lời."
-                yield history, source_cards(payload.sources), trace_rows(payload.steps), metrics_html(payload), asked + 1
+                yield history, source_cards(payload.sources), trace_rows(payload.steps), metrics_html(payload)
     except Exception as exc:  # surface provider errors (quota, network) instead of hanging
         history[-1]["content"] = (
             f"Lỗi khi gọi mô hình ngôn ngữ: {type(exc).__name__}. Có thể đã hết hạn mức miễn phí; hãy thử lại sau."
         )
-        yield history, gr.skip(), trace_rows(steps), gr.skip(), asked + 1
+        yield history, gr.skip(), trace_rows(steps), gr.skip()
 
 
 def search_ui(query: str, document: str, rerank: bool):
@@ -209,7 +221,6 @@ Hỏi đáp có trích dẫn trên **{STATS.get("documents", 0):,} văn bản** 
 
 with gr.Blocks(title="Trợ lý pháp luật Việt Nam") as demo:
     gr.Markdown(INTRO)
-    asked = gr.State(0)
     with gr.Tab("Hỏi đáp"):
         if AGENT is None:
             gr.Markdown("> Chưa cấu hình LLM: tab này chỉ trả về các Điều liên quan. Tab **Tra cứu** vẫn hoạt động đầy đủ.")
@@ -227,14 +238,10 @@ with gr.Blocks(title="Trợ lý pháp luật Việt Nam") as demo:
                 trace = gr.Dataframe(
                     headers=["Bước", "Chi tiết", "ms"], label="Các bước agent", wrap=True, column_widths=["22%", "63%", "15%"]
                 )
-        outputs = [chatbot, sources, trace, metrics, asked]
+        outputs = [chatbot, sources, trace, metrics]
         # UI handlers stay off the public API and the MCP server: only the three read-only tools below are exposed
-        send.click(chat, [box, chatbot, asked], outputs, api_visibility="private").then(
-            lambda: "", None, box, api_visibility="private"
-        )
-        box.submit(chat, [box, chatbot, asked], outputs, api_visibility="private").then(
-            lambda: "", None, box, api_visibility="private"
-        )
+        send.click(chat, [box, chatbot], outputs, api_visibility="private").then(lambda: "", None, box, api_visibility="private")
+        box.submit(chat, [box, chatbot], outputs, api_visibility="private").then(lambda: "", None, box, api_visibility="private")
         clear.click(lambda: ([], "", [], ""), None, [chatbot, sources, trace, metrics], api_visibility="private")
     with gr.Tab("Tra cứu điều luật"):
         gr.Markdown(

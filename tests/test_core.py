@@ -135,3 +135,21 @@ def test_relations_are_read_from_both_ends():
         ("được sửa đổi, bổ sung bởi", "168/2024/NĐ-CP"),  # what changed it comes first
         ("được hướng dẫn bởi", "1/2020/TT-BGTVT"),
     ]
+
+
+def test_question_quota_per_client_and_per_day():
+    from vnlaw.ratelimit import QuestionQuota, client_id
+
+    now = [0.0]
+    quota = QuestionQuota(per_client=2, window_s=60, daily_total=3, clock=lambda: now[0])
+    assert quota.take("a") is None and quota.take("a") is None
+    assert quota.take("a") == "client"  # reloading the page does not help: the count is on the server
+    assert quota.take("b") is None
+    assert quota.take("c") == "daily"  # the server-wide cap holds whatever the address
+    now[0] = 61.0
+    assert quota.take("a") == "daily"
+    now[0] = 86400.0 + 1
+    assert quota.take("a") is None  # a new UTC day resets both
+
+    assert client_id({"x-forwarded-for": "1.2.3.4, 10.0.0.1"}, "10.0.0.2") == "1.2.3.4"
+    assert client_id({}, "127.0.0.1") == "127.0.0.1"
