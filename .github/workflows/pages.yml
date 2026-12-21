@@ -1,0 +1,50 @@
+name: pages
+
+# The demo page as a static site: opening it costs nothing, and the API on Modal starts only when a visitor asks.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "src/vnlaw/webpage.py"
+      - "deploy/build_static.py"
+      - "eval/REPORT.md"
+      - "docs/ARCHITECTURE_DEMO.md"
+      - "docs/diagrams/architecture.svg"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: |
+          pip install markdown-it-py==4.4.0
+          python deploy/build_static.py --api https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run --out _site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

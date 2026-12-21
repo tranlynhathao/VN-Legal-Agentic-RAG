@@ -3,39 +3,39 @@
 
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/static/fonts/be-vietnam-pro-regular.woff2") format("woff2");
+  src: url("fonts/be-vietnam-pro-regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/static/fonts/be-vietnam-pro-medium.woff2") format("woff2");
+  src: url("fonts/be-vietnam-pro-medium.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/static/fonts/be-vietnam-pro-semibold.woff2") format("woff2");
+  src: url("fonts/be-vietnam-pro-semibold.woff2") format("woff2");
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/static/fonts/be-vietnam-pro-bold.woff2") format("woff2");
+  src: url("fonts/be-vietnam-pro-bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 /* figures only: digits and the punctuation around them, in equal widths */
 @font-face {
   font-family: "Figures";
-  src: url("/static/fonts/inter-figures-medium.woff2") format("woff2");
+  src: url("fonts/inter-figures-medium.woff2") format("woff2");
   font-weight: 400 500;
   unicode-range: U+0030-0039, U+002C-002F, U+003A, U+0025, U+002B, U+00B7, U+2212;
   font-display: swap;
 }
 @font-face {
   font-family: "Figures";
-  src: url("/static/fonts/inter-figures-semibold.woff2") format("woff2");
+  src: url("fonts/inter-figures-semibold.woff2") format("woff2");
   font-weight: 600 700;
   unicode-range: U+0030-0039, U+002C-002F, U+003A, U+0025, U+002B, U+00B7, U+2212;
   font-display: swap;

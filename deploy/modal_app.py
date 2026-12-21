@@ -52,6 +52,8 @@ SETTINGS = {
     "VNLAW_TRUSTED_PROXIES": "0",
     # the MCP endpoint accepts requests addressed to this host (it refuses unknown Host headers)
     "VNLAW_PUBLIC_HOSTS": "tranlynhathao--vn-legal-assistant-web.us-east.modal.run",
+    # the static page on GitHub Pages calls the API from this origin
+    "VNLAW_CORS_ORIGINS": "https://tranlynhathao.github.io",
 }
 
 
@@ -60,7 +62,7 @@ SETTINGS = {
     memory=4096,
     secrets=[modal.Secret.from_dict(SETTINGS), modal.Secret.from_name("vnlaw-openai")],
     max_containers=1,  # the question quota is kept in memory, so every visitor must reach the same container
-    scaledown_window=300,
+    scaledown_window=60,  # stop one idle minute after the last request
     timeout=600,
 )
 @modal.concurrent(max_inputs=50)

@@ -1,5 +1,20 @@
 // Trợ lý pháp luật Việt Nam: page behaviour. No framework; the agent's steps arrive as server-sent events.
 
+// On the server the API shares the page's origin. The static copy on GitHub Pages names the API's origin in
+// <html data-api>, loads its fixed content from files next to the page, and wakes the server only on demand.
+const API = document.documentElement.dataset.api || "";
+const STATIC = API !== "";
+const URLS = {
+  meta: STATIC ? "meta.json" : "/api/meta",
+  report: STATIC ? "report.json" : "/api/report",
+  architecture: STATIC ? "architecture.json" : "/api/architecture",
+  ask: `${API}/api/ask`,
+  search: `${API}/api/search`,
+  health: `${API}/api/health`,
+  mcp: `${API || location.origin}/mcp/`,
+};
+const COLD_START_MS = 2500;
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const ICONS = new URL("./icons.svg", import.meta.url).pathname + new URL(import.meta.url).search;
@@ -42,8 +57,8 @@ function showTab(id, focus = false) {
     $(`#view-${t}`).hidden = !on;
     if (on && focus) tab.focus();
   }
-  if (id === "danh-gia" && !loaded.has(id)) loadDoc("/api/report", "#report", id);
-  if (id === "kien-truc" && !loaded.has(id)) loadDoc("/api/architecture", "#architecture", id);
+  if (id === "danh-gia" && !loaded.has(id)) loadDoc(URLS.report, "#report", id);
+  if (id === "kien-truc" && !loaded.has(id)) loadDoc(URLS.architecture, "#architecture", id);
 }
 
 async function loadDoc(url, target, id) {
@@ -80,7 +95,7 @@ window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 let META = { examples: [], model: null };
 async function loadMeta() {
   try {
-    META = await (await fetch("/api/meta")).json();
+    META = await (await fetch(URLS.meta)).json();
   } catch {
     return;
   }
@@ -91,12 +106,8 @@ async function loadMeta() {
     .map((q) => `<li><button type="button" data-sample="${esc(q)}">${esc(q)}</button></li>`)
     .join("");
   $("#rerank").checked = !!META.rerank_default;
-  $("#mcp-config").textContent = JSON.stringify(
-    { mcpServers: { "vn-legal": { url: `${location.origin}/mcp/` } } },
-    null,
-    2,
-  );
-  if (!META.model) {
+  $("#mcp-config").textContent = JSON.stringify({ mcpServers: { "vn-legal": { url: URLS.mcp } } }, null, 2);
+  if (!STATIC && !META.model) {
     $("#question-help").textContent =
       "Bản demo này chưa được cấu hình mô hình ngôn ngữ: câu hỏi chỉ được dùng để tìm các Điều liên quan nhất.";
   }
@@ -394,9 +405,14 @@ async function ask(question) {
   const pending = () => $(".receipt__pending span", receipt);
   let received = false;
   let searched = false;
+  // a sleeping server takes about half a minute to start; say so instead of looking stuck
+  const coldStart = setTimeout(() => {
+    if (!received) pending().textContent = "Máy chủ đang khởi động, lần đầu mất khoảng 30 giây…";
+  }, COLD_START_MS);
   const markReceived = () => {
     if (received) return;
     received = true;
+    clearTimeout(coldStart);
     setStage("receive", "done");
     logStage(
       "receive",
@@ -406,7 +422,7 @@ async function ask(question) {
 
   let res;
   try {
-    res = await fetch("/api/ask", {
+    res = await fetch(URLS.ask, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, history: thread.slice(-6) }),
@@ -594,10 +610,13 @@ $("#search-form").addEventListener("submit", async (e) => {
   btn.setAttribute("aria-busy", "true");
   btn.disabled = true;
   btn.querySelector("span").textContent = rerank ? "Đang tìm và xếp hạng lại…" : "Đang tìm…";
+  const coldStart = setTimeout(() => {
+    timing.textContent = "Máy chủ đang khởi động, lần đầu mất khoảng 30 giây…";
+  }, COLD_START_MS);
   timing.textContent = "";
   try {
     const params = new URLSearchParams({ q, document: $("#doc").value.trim(), rerank: String(rerank) });
-    const data = await (await fetch(`/api/search?${params}`)).json();
+    const data = await (await fetch(`${URLS.search}?${params}`)).json();
     if (data.error === "document_not_found") {
       out.innerHTML =
         '<p class="empty">Không tìm thấy văn bản khớp với tên hay số hiệu đã nhập. Hãy thử “Bộ luật Lao động” hoặc “168/2024/NĐ-CP”.</p>';
@@ -622,6 +641,8 @@ $("#search-form").addEventListener("submit", async (e) => {
   } catch {
     out.innerHTML = '<p class="empty">Không kết nối được tới máy chủ. Hãy thử lại.</p>';
   } finally {
+    clearTimeout(coldStart);
+    if (timing.textContent.startsWith("Máy chủ đang khởi động")) timing.textContent = "";
     btn.removeAttribute("aria-busy");
     btn.disabled = false;
     btn.querySelector("span").textContent = "Tìm điều luật";
@@ -639,6 +660,19 @@ $("#copy-mcp").addEventListener("click", async (e) => {
   }
   setTimeout(() => (btn.querySelector("span").textContent = "Sao chép"), 2000);
 });
+
+// wake the server when a visitor starts to use a form, not when the page opens: bots and link previews cost nothing
+let woken = !STATIC;
+function wake() {
+  if (woken) return;
+  woken = true;
+  fetch(URLS.health).catch(() => (woken = false));
+}
+for (const el of [box, $("#q"), $("#doc")]) {
+  el.addEventListener("focus", wake);
+  el.addEventListener("input", wake);
+}
+$("#samples").addEventListener("pointerover", wake, { once: true });
 
 loadMeta();
 showTab(location.hash.slice(1));

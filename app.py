@@ -14,10 +14,8 @@ Environment:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
-import re
 import sys
 import time
 from collections.abc import Iterator
@@ -25,9 +23,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from markdown_it import MarkdownIt
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))  # runs from a plain checkout too
@@ -36,6 +34,7 @@ from vnlaw import mcp_server
 from vnlaw.agent import LegalAgent, LLMConfig
 from vnlaw.ratelimit import QuestionQuota, client_id
 from vnlaw.retrieval import LegalIndex, load_stats
+from vnlaw.webpage import ARCHITECTURE, ARCHITECTURE_DROP, REPORT, load_meta, render_markdown, render_page
 
 ROOT = Path(__file__).parent
 WEB = ROOT / "web"
@@ -51,14 +50,7 @@ QUOTA_MESSAGES = {
     "client": "Bạn đã gửi quá nhiều câu hỏi trong một giờ qua. Hãy thử lại sau ít phút, hoặc dùng mục Tra cứu điều luật (không giới hạn).",
     "daily": "Bản demo đã dùng hết lượt hỏi của hôm nay. Hãy quay lại vào ngày mai, hoặc dùng mục Tra cứu điều luật.",
 }
-EXAMPLES = [
-    "Thời gian thử việc tối đa đối với công việc cần trình độ đại học là bao lâu?",
-    "Người lao động nghỉ việc không báo trước thì có phải bồi thường không?",
-    "Đi xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?",
-    "Điều kiện để được nhận con nuôi là gì?",
-    "Tuổi nghỉ hưu của lao động nữ năm 2026 là bao nhiêu?",
-    "Thời hiệu khởi kiện yêu cầu chia di sản thừa kế là bao lâu?",
-]
+EXAMPLES = load_meta(WEB)["examples"]
 
 if not (INDEX_DIR / "emb.npy").exists():
     from huggingface_hub import snapshot_download
@@ -70,7 +62,6 @@ INDEX.warm_up()
 STATS = load_stats(INDEX_DIR)
 CONFIG = LLMConfig.from_env()
 AGENT = LegalAgent(INDEX, CONFIG) if CONFIG else None
-MD = MarkdownIt("commonmark", {"html": False}).enable("table")
 
 # the three read-only tools over MCP (streamable HTTP), sharing this process's index
 mcp_server.use_index(INDEX)
@@ -92,6 +83,10 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Trợ lý pháp luật Việt Nam", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+# the static page on GitHub Pages calls the API from another origin
+CORS_ORIGINS = [o.strip() for o in os.environ.get("VNLAW_CORS_ORIGINS", "").split(",") if o.strip()]
+if CORS_ORIGINS:
+    app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 app.mount("/mcp", MCP_APP)
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
@@ -120,22 +115,18 @@ META = {
 }
 
 
-def _versioned_page() -> str:
-    """index.html with a content hash on each local asset, so a redeploy is never served stale CSS or JS."""
-
-    def stamp(m: re.Match) -> str:
-        digest = hashlib.sha256((WEB / m.group(2)).read_bytes()).hexdigest()[:10]
-        return f'{m.group(1)}/static/{m.group(2)}?v={digest}"'
-
-    return re.sub(r'((?:href|src)=")/static/([\w./-]+\.(?:css|js|svg))"', stamp, (WEB / "index.html").read_text(encoding="utf-8"))
-
-
-PAGE = _versioned_page()
+PAGE = render_page(WEB)
 
 
 @app.get("/")
 def index_page() -> HTMLResponse:
     return HTMLResponse(PAGE, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/health")
+def health() -> dict:
+    """Cheap request the static page sends when a visitor starts typing, so the server is awake by the time they ask."""
+    return {"ok": True}
 
 
 @app.get("/api/meta")
@@ -235,25 +226,14 @@ def search(q: str, document: str = "", rerank: bool = False) -> dict:
     return {"results": list(results.values()), "timing": {k: round(v) for k, v in trace.items() if k.endswith("_ms")}}
 
 
-def markdown_page(name: str, drop: str | None = None) -> str:
-    """Render a markdown file; `drop` removes one section (the page shows that part itself)."""
-    p = ROOT / name
-    if not p.exists():
-        return ""
-    text = p.read_text(encoding="utf-8")
-    if drop:
-        text = re.sub(rf"(?ms)^{re.escape(drop)}\n.*?(?=^#{{1,3}} |\Z)", "", text)
-    return MD.render(text)
-
-
 @app.get("/api/report")
 def report() -> dict:
-    return {"html": markdown_page("eval/REPORT.md")}
+    return {"html": render_markdown(ROOT / REPORT)}
 
 
 @app.get("/api/architecture")
 def architecture() -> dict:
-    return {"html": markdown_page("docs/ARCHITECTURE_DEMO.md", drop="### Dùng như một MCP server")}
+    return {"html": render_markdown(ROOT / ARCHITECTURE, drop=ARCHITECTURE_DROP)}
 
 
 @app.get("/architecture.svg")
