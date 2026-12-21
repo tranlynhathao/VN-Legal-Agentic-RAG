@@ -227,7 +227,12 @@ with gr.Blocks(title="Trợ lý pháp luật Việt Nam") as demo:
         with gr.Row():
             with gr.Column(scale=3):
                 chatbot = gr.Chatbot(height=520, label="Hội thoại", buttons=["copy"])
-                box = gr.Textbox(placeholder="Ví dụ: Thời gian thử việc tối đa là bao lâu?", label="Câu hỏi", lines=2)
+                box = gr.Textbox(
+                    placeholder="Ví dụ: Thời gian thử việc tối đa là bao lâu?",
+                    label="Câu hỏi (Enter để gửi)",
+                    lines=1,
+                    max_lines=4,
+                )
                 with gr.Row():
                     send = gr.Button("Hỏi", variant="primary")
                     clear = gr.Button("Xóa hội thoại")
