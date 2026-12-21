@@ -93,6 +93,7 @@ class Hit:
     score: float
     scores: dict = field(default_factory=dict)
     issued: str = ""
+    matched: list[str] = field(default_factory=list)  # bodies of the article's matching chunks, best first
 
     @property
     def ref(self) -> str:
@@ -109,6 +110,7 @@ class Hit:
             "status": self.status,
             "issued": self.issued,
             "text": text,
+            "excerpt": clause_excerpts(self.text, self.matched[:1], 1500) if self.matched else "",
             "score": round(self.score, 4),
         }
 
@@ -306,18 +308,21 @@ class LegalIndex:
             timing["dense_ms"] = _ms(t)
 
         fused = rrf([bm, dense] if mode == "hybrid" else [bm] if mode == "bm25" else [dense])
-        # collapse chunks to articles: an article keeps its best chunk
+        # collapse chunks to articles: an article keeps its best chunk score and its matching chunks
         best: dict[str, tuple[float, int]] = {}
-        for idx, score in fused.items():
+        matched: dict[str, list[int]] = {}
+        for idx, score in sorted(fused.items(), key=lambda kv: -kv[1]):
             uid = self.chunk_uid[idx]
-            if uid not in best or score > best[uid][0]:
+            if uid not in best:
                 best[uid] = (score, idx)
+            matched.setdefault(uid, []).append(idx)
         ranked = sorted(best.items(), key=lambda kv: -kv[1][0])
 
         hits = []
         for uid, (score, idx) in ranked[: max(k, rerank_top if rerank else k)]:
             h = self.article(uid)
             h.chunk_text = self.chunks.text.iat[idx]
+            h.matched = [self.chunks.text.iat[i].split("\n", 1)[-1] for i in matched[uid][:3]]
             h.score = score
             h.scores = {"rrf": score}
             hits.append(h)
@@ -340,6 +345,44 @@ class LegalIndex:
 
 def _ms(t0: float) -> float:
     return round((time.perf_counter() - t0) * 1000, 1)
+
+
+CLAUSE_START = re.compile(r"^\d+[a-zđ]?\.\s")
+
+
+def clause_excerpts(text: str, bodies: list[str], limit: int) -> str:
+    """Join matching chunks of a long article in reading order, each led by the start of its clause.
+
+    Chunks split a long clause at its items, so a chunk can begin at "c) …" while the clause's lead-in,
+    which carries the fine or the condition ("7. Phạt tiền từ 4.000.000 đồng … sau đây:"), sits in an
+    earlier chunk. That line is put back in front.
+    """
+    lines = text.split("\n")
+    starts, pos = [], 0
+    for line in lines:
+        starts.append(pos)
+        pos += len(line) + 1
+    parts = []
+    for body in bodies:
+        at = text.find(body[:200])
+        if at < 0:
+            parts.append((len(text), body))
+            continue
+        lead = ""
+        if not CLAUSE_START.match(body):
+            for line, start in zip(reversed(lines), reversed(starts)):
+                if start < at and CLAUSE_START.match(line):
+                    lead = line + "\n…\n"
+                    break
+        parts.append((at, lead + body))
+    out, used = [], 0
+    for _, part in sorted(parts):
+        room = limit - used
+        if room < min(300, len(part)):  # not enough left to be useful
+            break
+        out.append(part[:room])
+        used += len(out[-1])
+    return "\n…\n".join(out)
 
 
 def _text(value) -> str | None:

@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .guard import check_citations, check_input, new_canary, scan_retrieved, wrap_untrusted
-from .retrieval import Hit, LegalIndex
+from .retrieval import Hit, LegalIndex, clause_excerpts
 
 TOOLS = [
     {
@@ -91,6 +91,28 @@ REFUSAL = {
 }
 
 
+SEARCH_CHARS = 3500  # per search result
+EXCERPT_CHARS = 4500  # a long article's matching clauses, which arrive with their lead-in lines
+ARTICLE_CHARS = 16000  # get_article: the whole article for all but the longest 0.5 %
+
+
+def article_excerpt(hit: Hit, limit: int) -> str:
+    """The article text the model reads.
+
+    Short articles go in whole. A long one (fines decrees run past 10,000 characters) would lose the clause
+    that matched once cut at ``limit``, so a search result shows the matching chunk instead and says how to
+    read the rest.
+    """
+    if len(hit.text) <= limit:
+        return hit.text
+    if hit.matched:
+        return (
+            f"(Trích các đoạn khớp nhất của một Điều dài {len(hit.text):,} ký tự; "
+            f"gọi get_article để đọc toàn văn.)\n…\n{clause_excerpts(hit.text, hit.matched, max(limit, EXCERPT_CHARS))}\n…"
+        )
+    return hit.text[:limit] + f"\n… (đã cắt, Điều dài {len(hit.text):,} ký tự)"
+
+
 @dataclass
 class LLMConfig:
     base_url: str
@@ -154,14 +176,14 @@ class LegalAgent:
         result.sources[sid] = hit.to_dict()
         return sid
 
-    def _format_hits(self, result: AgentResult, hits: list[Hit]) -> str:
+    def _format_hits(self, result: AgentResult, hits: list[Hit], limit: int = SEARCH_CHARS) -> str:
         blocks = []
         for h in hits:
             sid = self._register(result, h)
             if scan_retrieved(h.text):
                 result.flags.append(f"suspicious_source:{sid}")
             header = f"{h.ref} – {h.title} (ban hành {h.issued or '?'}; tình trạng văn bản: {h.status})"
-            blocks.append(wrap_untrusted(sid, header, h.text[:3500]))
+            blocks.append(wrap_untrusted(sid, header, article_excerpt(h, limit)))
         return "\n\n".join(blocks) if blocks else "Không tìm thấy Điều nào phù hợp."
 
     def call_tool(self, result: AgentResult, name: str, args: dict) -> tuple[str, dict]:
@@ -174,7 +196,7 @@ class LegalAgent:
             return text, {**trace, "results": [h.ref for h in hits]}
         if name == "get_article":
             hits = self.index.get_article(args["document"], args["article"])
-            return self._format_hits(result, hits[:2]), {"results": [h.ref for h in hits]}
+            return self._format_hits(result, hits[:2], limit=ARTICLE_CHARS), {"results": [h.ref for h in hits]}
         if name == "document_status":
             status = self.index.document_status(args["document"])
             text = json.dumps(status, ensure_ascii=False) if status else "Không tìm thấy văn bản."

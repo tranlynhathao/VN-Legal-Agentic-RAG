@@ -80,6 +80,14 @@ CSS = """
 """
 
 
+def card_text(source: dict, limit: int = 1500) -> str:
+    """Short articles in full; for a long one, the clause that matched the question."""
+    text, excerpt = source["text"], source.get("excerpt") or ""
+    if len(text) <= limit or not excerpt:
+        return text[:limit]
+    return f"… {excerpt[:limit]} …"
+
+
 def source_cards(sources: dict[str, dict], scores: bool = False) -> str:
     if not sources:
         return "<p><i>Chưa có nguồn.</i></p>"
@@ -91,7 +99,7 @@ def source_cards(sources: dict[str, dict], scores: bool = False) -> str:
             f'<div class="src-card"><div class="src-head"><span class="src-id">{html.escape(sid)}</span>'
             f'<span class="src-ref">{html.escape(s["ref"])}</span><span class="badge {badge}">{html.escape(s["status"])}</span>{score}</div>'
             f'<div style="font-size:13px;margin-top:2px">{html.escape(s["title"])}</div>'
-            f'<div class="src-text">{html.escape(s["text"][:1500])}</div></div>'
+            f'<div class="src-text">{html.escape(card_text(s))}</div></div>'
         )
     return "".join(out)
 

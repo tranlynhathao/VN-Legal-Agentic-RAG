@@ -164,3 +164,25 @@ def test_question_quota_per_client_and_per_day():
     assert small.take("y") == "client"  # y is now the most recently active
     assert small.take("z") is None  # a full table never refuses a newcomer: the idlest client (x) is forgotten
     assert small.take("y") == "client"  # y was kept
+
+
+def test_clause_excerpts_restore_the_clause_lead_in():
+    from vnlaw.retrieval import clause_excerpts
+
+    text = "\n".join(
+        [
+            "1. Phạt tiền từ 200.000 đồng đến 400.000 đồng đối với hành vi sau đây:",
+            "a) Không có tín hiệu khi vượt xe;",
+            "7. Phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng đối với hành vi sau đây:",
+            "a) Đi ngược chiều;",
+            "c) Không chấp hành hiệu lệnh của đèn tín hiệu giao thông;",
+            "13. Trừ 4 điểm giấy phép lái xe đối với hành vi tại khoản 7.",
+        ]
+    )
+    later = "13. Trừ 4 điểm giấy phép lái xe đối với hành vi tại khoản 7."
+    item = "c) Không chấp hành hiệu lệnh của đèn tín hiệu giao thông;"
+    out = clause_excerpts(text, [later, item], limit=1000)
+    # reading order, and the item chunk is led by the clause that carries the fine
+    assert out.index("7. Phạt tiền từ 4.000.000") < out.index(item) < out.index(later)
+    assert "200.000" not in out
+    assert len(clause_excerpts(text, [item, later], limit=60)) <= 60
