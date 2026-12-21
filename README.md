@@ -9,7 +9,7 @@ An assistant that answers questions about Vietnamese law from the text of the la
 · **MCP endpoint:** `https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/mcp/`
 · **Index:** [huggingface.co/datasets/nhathao-tran/VN-Legal-Index](https://huggingface.co/datasets/nhathao-tran/VN-Legal-Index)
 
-![The assistant answering a question about the fine for running a red light, with cited sources and the agent's steps](docs/img/demo.png)
+![The demo answering a question about the longest probation period: the intake slip, the numbered receipt with the answer citing S1, the four processing stages with their timings, and the cited clause of Article 25 of the Labour Code with its validity stamp](docs/img/demo.png)
 
 The interface is in Vietnamese. Try *"Thời gian thử việc tối đa là bao lâu?"* (What is the longest allowed probation period?).
 
