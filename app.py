@@ -7,7 +7,7 @@ Environment:
   VNLAW_RERANK       1 to rerank with the cross-encoder (needs a GPU to be fast), 0 (default) to skip
   VNLAW_QUESTIONS_PER_HOUR, VNLAW_QUESTIONS_PER_DAY   LLM questions allowed per client per hour (15) and in total per day (200)
   VNLAW_TRUSTED_PROXIES   proxies in front of the app that append to X-Forwarded-For (0: use the socket peer).
-                          Set it when deployed behind a proxy (Hugging Face Spaces), or every visitor shares one quota.
+                          Set it behind such a proxy, or every visitor shares one quota (Modal needs 0).
 """
 
 from __future__ import annotations

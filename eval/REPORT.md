@@ -79,7 +79,7 @@ Tách theo nhóm câu hỏi (hit@1):
 
 ## 3. Độ trễ và lựa chọn cấu hình cho demo
 
-Demo chạy trên Hugging Face Space miễn phí: 2 vCPU, không có GPU.
+Demo chạy trên Modal: 2 lõi CPU, 4 GiB RAM, không có GPU.
 
 | Bước | MacBook M1 (MPS) | CPU (đo trên M1 khi máy đang tải nặng) |
 |---|---|---|
