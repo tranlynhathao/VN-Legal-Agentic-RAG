@@ -156,8 +156,11 @@ def test_question_quota_per_client_and_per_day():
     assert client_id(forged, "10.0.0.2") == "10.0.0.2"  # no trusted proxy: the socket peer
     assert client_id({"x-forwarded-for": "not-an-ip"}, None, trusted_proxies=1) == "unknown"
 
-    small = QuestionQuota(per_client=5, window_s=60, daily_total=100, max_clients=2, clock=lambda: now[0])
+    v6 = {"x-forwarded-for": "2001:db8:1:2::abcd"}
+    assert client_id(v6, None, trusted_proxies=1) == client_id({"x-forwarded-for": "2001:db8:1:2:ffff::1"}, None, 1)
+
+    small = QuestionQuota(per_client=1, window_s=60, daily_total=100, max_clients=2, clock=lambda: now[0])
     assert small.take("x") is None and small.take("y") is None
-    assert small.take("z") == "daily"  # table full of active clients
-    now[0] += 61
-    assert small.take("z") is None  # idle clients are pruned
+    assert small.take("y") == "client"  # y is now the most recently active
+    assert small.take("z") is None  # a full table never refuses a newcomer: the idlest client (x) is forgotten
+    assert small.take("y") == "client"  # y was kept

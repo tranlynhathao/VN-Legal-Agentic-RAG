@@ -11,7 +11,7 @@ from __future__ import annotations
 import ipaddress
 import threading
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from collections.abc import Callable
 
 
@@ -30,7 +30,8 @@ class QuestionQuota:
         self.max_clients = max_clients
         self.clock = clock
         self._lock = threading.Lock()
-        self._recent: dict[str, deque[float]] = defaultdict(deque)
+        # most recently active client last, so the table can drop the idlest one when full
+        self._recent: OrderedDict[str, deque[float]] = OrderedDict()
         self._day = -1
         self._today = 0
 
@@ -44,10 +45,13 @@ class QuestionQuota:
                 self._recent.clear()
             if self._today >= self.daily_total:
                 return "daily"
-            if client not in self._recent and len(self._recent) >= self.max_clients:
-                self._prune(now)
+            if client not in self._recent:
                 if len(self._recent) >= self.max_clients:
-                    return "daily"  # too many distinct addresses at once: treat as a flood
+                    # never refuse a newcomer because the table is full; forget the idlest client instead.
+                    # Cycling addresses to escape the hourly limit still runs into the daily cap.
+                    self._recent.popitem(last=False)
+                self._recent[client] = deque()
+            self._recent.move_to_end(client)
             recent = self._recent[client]
             while recent and recent[0] <= now - self.window_s:
                 recent.popleft()
@@ -56,10 +60,6 @@ class QuestionQuota:
             recent.append(now)
             self._today += 1
             return None
-
-    def _prune(self, now: float) -> None:
-        for key in [k for k, q in self._recent.items() if not q or q[-1] <= now - self.window_s]:
-            del self._recent[key]
 
 
 def client_id(headers: dict | None, host: str | None, trusted_proxies: int = 0) -> str:
@@ -75,6 +75,9 @@ def client_id(headers: dict | None, host: str | None, trusted_proxies: int = 0) 
         if len(hops) >= trusted_proxies:
             candidate = hops[-trusted_proxies]
     try:
-        return str(ipaddress.ip_address((candidate or "").strip()))
+        address = ipaddress.ip_address((candidate or "").strip())
     except ValueError:
         return "unknown"
+    if address.version == 6:  # one subscriber usually holds a whole /64
+        return str(ipaddress.ip_network(f"{address}/64", strict=False))
+    return str(address)

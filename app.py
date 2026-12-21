@@ -6,7 +6,8 @@ Environment:
   LLM_MODEL, LLM_BASE_URL, LLM_API_KEY   any OpenAI-compatible chat endpoint
   VNLAW_RERANK       1 to rerank with the cross-encoder (needs a GPU to be fast), 0 (default) to skip
   VNLAW_QUESTIONS_PER_HOUR, VNLAW_QUESTIONS_PER_DAY   LLM questions allowed per client per hour (15) and in total per day (500)
-  VNLAW_TRUSTED_PROXIES   proxies in front of the app that append to X-Forwarded-For (0: use the socket peer)
+  VNLAW_TRUSTED_PROXIES   proxies in front of the app that append to X-Forwarded-For (0: use the socket peer).
+                          Set it when deployed behind a proxy (Hugging Face Spaces), or every visitor shares one quota.
 """
 
 from __future__ import annotations
