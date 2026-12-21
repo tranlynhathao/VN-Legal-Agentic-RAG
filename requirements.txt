@@ -1,5 +1,4 @@
-# Runtime dependencies of the demo
---extra-index-url https://download.pytorch.org/whl/cpu
+# Runtime dependencies of the demo (torch is installed first from the CPU wheel index, see deploy/modal_app.py)
 torch==2.16.0
 sentence-transformers==6.3.0
 bm25s==0.3.17

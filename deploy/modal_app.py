@@ -27,6 +27,7 @@ def bake() -> None:
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
+    .uv_pip_install("torch==2.16.0", index_url="https://download.pytorch.org/whl/cpu")  # CPU wheels, no CUDA
     .uv_pip_install(requirements=[str(ROOT / "requirements.txt")])
     .env({"HF_HOME": "/hf", "VNLAW_INDEX": "/index", "TOKENIZERS_PARALLELISM": "false"})
     .run_function(bake)
@@ -49,6 +50,8 @@ SETTINGS = {
     "VNLAW_QUESTIONS_PER_DAY": "200",
     # Modal hands the app the visitor's own address as the socket peer and strips X-Forwarded-For
     "VNLAW_TRUSTED_PROXIES": "0",
+    # the MCP endpoint accepts requests addressed to this host (it refuses unknown Host headers)
+    "VNLAW_PUBLIC_HOSTS": "tranlynhathao--vn-legal-assistant-web.us-east.modal.run",
 }
 
 

@@ -131,21 +131,32 @@ function renderAnswer(text) {
     .join("");
 }
 
-// "điểm c khoản 7 ... Điều 7 ... [S4]": the clauses and points named before each citation belong to it
+// "điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP. [S4]": the clauses, points and articles named before each citation belong to it
 function citedClauses(answer) {
   const out = {};
   for (const para of String(answer || "").split(/\n+/)) {
     let pending = [];
+    let pendingNamed = [];
     for (const sentence of para.split(/(?<=[.!?;])\s+/)) {
       const refs = [...sentence.matchAll(/(?:điểm\s+([a-zđ])\s*,?\s*)?khoản\s+(\d+)/gi)].map((m) => ({
         point: m[1],
         clause: m[2],
       }));
+      const named = [...sentence.matchAll(/Điều\s+(\d+)\b[^[\n]{0,80}?(\d+\/\d{4}\/[\wĐđ-]+)/g)].map((m) => ({
+        article: m[1],
+        number: m[2],
+      }));
       pending.push(...refs);
+      pendingNamed.push(...named);
       const ids = [...sentence.matchAll(/\[(S\d+)\]/g)].map((m) => m[1]);
       if (!ids.length) continue;
-      for (const id of ids) (out[id] ||= []).push(...pending);
+      for (const id of ids) {
+        out[id] ||= { refs: [], named: [] };
+        out[id].refs.push(...pending);
+        out[id].named.push(...pendingNamed);
+      }
       pending = [];
+      pendingNamed = [];
     }
   }
   return out;
@@ -234,7 +245,18 @@ function named(answer, s) {
   return !!number && answer.includes(number) && new RegExp(`Điều\\s+${s.article}(?!\\d)`).test(answer);
 }
 
-function renderSources(sources, cited, refs = {}, answer = "") {
+// the answer names an article for [S#] that is not the article behind S#
+function mismatches(sources, info) {
+  const out = {};
+  for (const [id, { named }] of Object.entries(info)) {
+    const s = sources[id];
+    if (!s || !named.length) continue;
+    if (!named.some((n) => n.article === s.article && s.document.includes(n.number))) out[id] = named[0];
+  }
+  return out;
+}
+
+function renderSources(sources, cited, info = {}, answer = "", wrong = {}) {
   const ids = Object.keys(sources);
   const rank = (id) => (cited.has(id) ? 0 : named(answer, sources[id]) ? 1 : 2);
   const order = [...ids].sort((a, b) => rank(a) - rank(b));
@@ -242,7 +264,12 @@ function renderSources(sources, cited, refs = {}, answer = "") {
   $("#sources-count").textContent = ids.length ? `(${ids.length})` : "";
   box.innerHTML = ids.length
     ? order
-        .map((id) => sourceCard(id, sources[id], { cited: cited.size ? cited.has(id) : null, refs: refs[id] }))
+        .map((id) =>
+          sourceCard(id, sources[id], {
+            cited: cited.size ? cited.has(id) : null,
+            refs: wrong[id] ? null : info[id]?.refs,
+          }),
+        )
         .join("")
     : '<p class="empty">Không có Điều luật nào được dùng cho câu hỏi này.</p>';
   bindCards(box);
@@ -441,6 +468,8 @@ async function ask(question) {
 }
 
 function finish(receipt, question, r, ms) {
+  const info = citedClauses(r.answer);
+  const wrong = mismatches(r.sources, info);
   const blocked = r.flags.some((f) => f.startsWith("input_blocked"));
   if (blocked) {
     setStage("receive", "warn", ms);
@@ -465,17 +494,27 @@ function finish(receipt, question, r, ms) {
       );
     setStage("validity", Object.keys(counts).length ? "done" : "skipped");
     const cited = r.citations?.cited || [];
-    const warn = r.flags.length > 0;
+    const warn = r.flags.length > 0 || Object.keys(wrong).length > 0;
     logStage(
       "answer",
       cited.length
         ? `<span class="verb">Dẫn</span><span class="what">${cited.map((c) => `<a class="cite num" href="#src-${c}" data-cite="${c}">${c}</a>`).join(" ")}, mọi mã đều có trong kết quả tra cứu</span><span></span>`
         : '<span class="verb warn">Không dẫn</span><span class="what">Câu trả lời không dẫn căn cứ</span><span></span>',
     );
+    for (const [id, n] of Object.entries(wrong))
+      logStage(
+        "answer",
+        `<span class="verb warn">Lệch mã</span><span class="what">${esc(id)} là ${esc(r.sources[id].ref)}, không phải Điều ${esc(n.article)} ${esc(n.number)}</span><span></span>`,
+      );
     setStage("answer", warn ? "warn" : "done");
   }
 
   const flags = r.flags.map((f) => FLAG_TEXT[f.split(":")[0]]).filter(Boolean);
+  for (const [id, n] of Object.entries(wrong)) {
+    flags.push(
+      `Câu trả lời ghi Điều ${n.article} ${n.number} nhưng gắn mã ${id}, là ${r.sources[id].ref}. Hãy đối chiếu đúng văn bản trước khi dùng.`,
+    );
+  }
   receipt.removeAttribute("aria-busy");
   $(".receipt__a", receipt).innerHTML = renderAnswer(r.answer || "Không có câu trả lời.");
   if (flags.length)
@@ -491,7 +530,7 @@ function finish(receipt, question, r, ms) {
   $('[data-metric="tokens"]', m).textContent =
     `${nf.format(r.usage.prompt_tokens || 0)} / ${nf.format(r.usage.completion_tokens || 0)}`;
 
-  renderSources(r.sources, new Set(r.citations?.cited || []), citedClauses(r.answer), r.answer || "");
+  renderSources(r.sources, new Set(r.citations?.cited || []), info, r.answer || "", wrong);
   thread.push({ role: "user", content: question }, { role: "assistant", content: r.answer || "" });
   $("#new-btn").hidden = false;
 }

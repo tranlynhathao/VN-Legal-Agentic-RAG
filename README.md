@@ -114,6 +114,8 @@ With OpenAI, set `LLM_MODEL` (for example `gpt-6-luna`), `LLM_API_KEY` and `LLM_
 
 Questions that reach the LLM are limited on the server: 15 per client per hour (`VNLAW_QUESTIONS_PER_HOUR`) and 200 in total per day (`VNLAW_QUESTIONS_PER_DAY`). Clients are identified by IP address; an IPv6 address counts as its whole /64 block. Behind a reverse proxy that appends to `X-Forwarded-For`, set `VNLAW_TRUSTED_PROXIES` to the number of such proxies, or every visitor shares one quota. Modal passes the visitor's own address and strips the header, so the hosted demo keeps the default 0.
 
+The MCP endpoint refuses requests whose `Host` header is not localhost, which protects a local server from DNS rebinding. A public deployment lists its host names in `VNLAW_PUBLIC_HOSTS` (comma-separated).
+
 Use the tools from an MCP client. Either run a local stdio server:
 
 ```bash

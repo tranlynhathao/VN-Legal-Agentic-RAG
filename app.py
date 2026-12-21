@@ -77,6 +77,11 @@ mcp_server.use_index(INDEX)
 mcp_server.mcp.settings.streamable_http_path = "/"
 mcp_server.mcp.settings.stateless_http = True
 mcp_server.mcp.settings.json_response = True
+# DNS-rebinding protection admits only localhost; a public deployment names its own host(s)
+_security = mcp_server.mcp.settings.transport_security
+for _host in filter(None, (h.strip() for h in os.environ.get("VNLAW_PUBLIC_HOSTS", "").split(","))):
+    _security.allowed_hosts.append(_host)
+    _security.allowed_origins.append(f"https://{_host}")
 MCP_APP = mcp_server.mcp.streamable_http_app()
 
 
