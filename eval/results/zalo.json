@@ -1,0 +1,56 @@
+{
+  "benchmark": "Zalo AI 2021 Legal Text Retrieval, MTEB test split (GreenNode/zalo-ai-legal-text-retrieval-vn)",
+  "queries": 788,
+  "corpus": 61425,
+  "rerank_pairs_missing": 0,
+  "results": {
+    "BM25": {
+      "recall@1": 0.434,
+      "recall@3": 0.6675,
+      "recall@5": 0.7544,
+      "recall@10": 0.8223,
+      "mrr@10": 0.5696,
+      "ndcg@10": 0.6311
+    },
+    "Dense: BGE-M3": {
+      "recall@1": 0.5412,
+      "recall@3": 0.7487,
+      "recall@5": 0.8147,
+      "recall@10": 0.8909,
+      "mrr@10": 0.6594,
+      "ndcg@10": 0.7152
+    },
+    "Dense: Vietnamese_Embedding": {
+      "recall@1": 0.7183,
+      "recall@3": 0.8769,
+      "recall@5": 0.9105,
+      "recall@10": 0.9378,
+      "mrr@10": 0.8047,
+      "ndcg@10": 0.8368
+    },
+    "Hybrid (BM25 + dense, RRF)": {
+      "recall@1": 0.5977,
+      "recall@3": 0.8001,
+      "recall@5": 0.8756,
+      "recall@10": 0.934,
+      "mrr@10": 0.7159,
+      "ndcg@10": 0.7688
+    },
+    "Hybrid + rerank top-20": {
+      "recall@1": 0.8039,
+      "recall@3": 0.9239,
+      "recall@5": 0.9429,
+      "recall@10": 0.9594,
+      "mrr@10": 0.868,
+      "ndcg@10": 0.8905
+    }
+  },
+  "gpu_timings_s": {
+    "zl_rerank_s": 452.3,
+    "pairs": 35022,
+    "gpus": [
+      "Tesla T4",
+      "Tesla T4"
+    ]
+  }
+}

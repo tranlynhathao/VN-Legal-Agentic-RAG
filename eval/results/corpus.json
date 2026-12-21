@@ -1,0 +1,44 @@
+{
+  "questions": 81,
+  "corpus_articles": 71879,
+  "corpus_chunks": 111975,
+  "hardware": "arm64 Darwin, device=mps",
+  "results": {
+    "BM25": {
+      "hit@1": 0.4815,
+      "hit@3": 0.6914,
+      "hit@5": 0.7901,
+      "hit@10": 0.8519,
+      "mrr@10": 0.6059,
+      "latency_ms_p50": 78.3,
+      "latency_ms_p95": 228.8
+    },
+    "Dense (Vietnamese_Embedding)": {
+      "hit@1": 0.8025,
+      "hit@3": 0.9506,
+      "hit@5": 0.963,
+      "hit@10": 0.9877,
+      "mrr@10": 0.8761,
+      "latency_ms_p50": 95.6,
+      "latency_ms_p95": 183.2
+    },
+    "Hybrid (RRF)": {
+      "hit@1": 0.679,
+      "hit@3": 0.9012,
+      "hit@5": 0.963,
+      "hit@10": 0.9877,
+      "mrr@10": 0.8025,
+      "latency_ms_p50": 94.7,
+      "latency_ms_p95": 208.8
+    },
+    "Hybrid + rerank": {
+      "hit@1": 0.7778,
+      "hit@3": 0.9506,
+      "hit@5": 0.963,
+      "hit@10": 0.9877,
+      "mrr@10": 0.8615,
+      "latency_ms_p50": 4382.1,
+      "latency_ms_p95": 8091.4
+    }
+  }
+}

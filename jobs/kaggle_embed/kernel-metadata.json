@@ -1,0 +1,14 @@
+{
+  "id": "trnlnhtho/t1-job-a",
+  "title": "t1 job a",
+  "code_file": "job.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["trnlnhtho/t1-text-shards"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

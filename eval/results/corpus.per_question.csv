@@ -1,0 +1,325 @@
+config,question,gold,rank,top1
+BM25,Công ty có được trừ lương thay cho việc kỷ luật nhân viên không?,139264#126,,9619#4
+BM25,Một ngày người lao động làm việc bình thường tối đa bao nhiêu tiếng?,139264#104,,152668#88
+BM25,Doanh nghiệp muốn cho thuê lại lao động thì cần điều kiện gì?,139264#53,3.0,139264#54
+BM25,Tôi có được ký hợp đồng lao động với hai công ty cùng lúc không?,139264#18,,169619#13
+BM25,Làm thêm giờ vào ngày lễ tết thì được trả lương ít nhất bao nhiêu phần trăm?,139264#97,1.0,139264#97
+BM25,Người lao động tham gia đình công có được trả lương không?,139264#206,1.0,139264#206
+BM25,"Vận động viên, diễn viên làm việc theo hợp đồng lao động có chế độ riêng không?",139264#165,,96117#60
+BM25,Người có quyền hưởng dụng tài sản có được cho người khác thuê lại quyền đó không?,95942#260,,187584#78
+BM25,Người quản lý di sản có được bán tài sản thừa kế khi chưa có sự đồng ý của những người thừa kế không?,95942#616,1.0,95942#616
+BM25,Quyền sở hữu đối với hàng hóa đang trên đường vận chuyển giữa các nước được xác định theo pháp luật nước nào?,95942#677,5.0,36878#87
+BM25,Đứa bé đã thành thai nhưng sinh ra sau khi cha chết thì có được hưởng thừa kế không?,95942#612,2.0,95942#659
+BM25,"Các đồng sở hữu chung theo phần được khai thác, hưởng lợi từ tài sản chung như thế nào?",95942#216,1.0,95942#216
+BM25,Gửi giữ tài sản không thời hạn thì tôi có được lấy lại bất cứ lúc nào không?,95942#555,1.0,95942#555
+BM25,Thế nào là vật không chia được và chia nó thế nào khi cần phân chia?,95942#110,1.0,95942#110
+BM25,Khi tài sản chung không đủ chi tiêu thiết yếu cho gia đình thì vợ chồng có phải góp tài sản riêng không?,36870#29,1.0,36870#29
+BM25,Bố dượng có nghĩa vụ nuôi dưỡng con riêng của vợ không?,36870#78,1.0,36870#78
+BM25,Sổ đỏ là tài sản chung của vợ chồng thì có phải ghi tên cả hai người không?,36870#33,1.0,36870#33
+BM25,Vợ chồng đang trong thời kỳ hôn nhân có được thỏa thuận chia tài sản chung không?,36870#37,2.0,36870#40
+BM25,Vợ chồng có phải cùng chịu trách nhiệm với giao dịch do một người thực hiện không?,36870#26,1.0,36870#26
+BM25,Con sinh ra khi cha mẹ không đăng ký kết hôn có quyền như con trong giá thú không?,36870#67,8.0,36870#87
+BM25,Nhà đất chung nhưng giấy chứng nhận chỉ đứng tên chồng thì chồng có tự bán được không?,36870#25,2.0,177815#134
+BM25,Người đi bộ băng qua đường không đúng nơi quy định bị phạt bao nhiêu tiền?,173920#9,1.0,173920#9
+BM25,Dắt chó ra đường không dọn chất thải thì bị phạt thế nào?,173920#10,1.0,173920#10
+BM25,Lái xe máy chuyên dùng mà không có bảo hiểm trách nhiệm dân sự bị phạt bao nhiêu?,173920#18,1.0,173920#18
+BM25,Xe đăng ký ở khu kinh tế cửa khẩu đi không có phù hiệu kiểm soát thì bị xử phạt ra sao?,173920#37,1.0,173920#37
+BM25,Thời hiệu xử phạt vi phạm hành chính về giao thông đường bộ là bao lâu?,173920#3,10.0,173920#2
+BM25,Xe mang biển số nước ngoài chở khách mà không có danh sách hành khách bị phạt bao nhiêu?,173920#36,,122558#96
+BM25,Chở hàng siêu trường siêu trọng không có báo hiệu kích thước bị phạt thế nào?,173920#21,2.0,140152#24
+BM25,Thù lao của kiểm soát viên công ty cổ phần do ai quyết định?,142881#171,2.0,142847#171
+BM25,Công ty cổ phần có thể lựa chọn những mô hình tổ chức quản lý nào?,142881#136,1.0,142881#136
+BM25,Thành viên hội đồng quản trị không tham gia hoạt động 6 tháng liên tục thì có bị bãi nhiệm không?,142881#159,2.0,166170#45
+BM25,Công ty TNHH hai thành viên trở lên được có tối đa bao nhiêu thành viên?,142881#45,8.0,118313#25
+BM25,Khi nào một công ty được xem là công ty mẹ của công ty khác?,142881#194,5.0,147719#28
+BM25,Công ty cổ phần cần tối thiểu bao nhiêu cổ đông?,142881#110,2.0,112025#6
+BM25,Tài sản của công ty hợp danh gồm những gì?,142881#178,2.0,142847#178
+BM25,Tranh chấp về quyền sở hữu nhà ở do cơ quan nào giải quyết?,169032#192,2.0,177815#235
+BM25,Hợp đồng mua bán nhà ở phải có những nội dung gì?,169032#161,5.0,169709#34
+BM25,Người mua căn hộ chung cư phải đóng kinh phí bảo trì bao nhiêu phần trăm?,169032#150,1.0,169032#150
+BM25,Nhà ở cho lực lượng vũ trang nhân dân được đầu tư theo những loại dự án nào?,169032#103,1.0,169032#103
+BM25,Ai có trách nhiệm tổ chức kiểm định chất lượng nhà chung cư cũ?,169032#59,1.0,169032#59
+BM25,Chủ nhà muốn đổi căn nhà đang cho thuê thì phải báo trước cho người thuê bao lâu?,169032#176,1.0,169032#176
+BM25,Việc phá dỡ nhà chung cư để xây lại do ai thực hiện?,169032#73,1.0,169032#73
+BM25,Sau khi nộp đủ hồ sơ đăng ký thường trú thì bao lâu được giải quyết?,146648#21,2.0,170853#10
+BM25,Công dân có những nghĩa vụ gì về cư trú?,146648#8,,401e82e0-7cf1-11f1-962a-a92b40ea08f1#57
+BM25,Nhà nước bảo đảm quyền tự do cư trú của công dân bằng cách nào?,146648#4,1.0,146648#4
+BM25,Đến ở nơi khác bao nhiêu ngày thì phải đăng ký tạm trú và tạm trú tối đa được bao lâu?,146648#26,1.0,146648#26
+BM25,Người không có nơi thường trú và tạm trú thì nơi cư trú được xác định ở đâu?,146648#18,3.0,401e82e0-7cf1-11f1-962a-a92b40ea08f1#57
+BM25,Người sống trên tàu thuyền thì nơi cư trú của họ là ở đâu?,146648#15,1.0,146648#15
+BM25,Việt Nam hợp tác quốc tế về quản lý cư trú như thế nào?,146648#5,1.0,146648#5
+BM25,Xe ô tô có được kéo theo xe ô tô khác bị hỏng không và cần điều kiện gì?,170620#28,2.0,173920#5
+BM25,Cơ sở dữ liệu về trật tự an toàn giao thông đường bộ gồm những dữ liệu nào?,170620#6,1.0,170620#6
+BM25,Bao nhiêu tuổi thì được điều khiển xe gắn máy?,170620#58,4.0,173920#17
+BM25,Cảnh sát giao thông có được trưng dụng xe của người dân trong trường hợp khẩn cấp không?,170620#67,,170620#24
+BM25,Khi nào được chở người trên thùng xe tải?,170620#27,4.0,140152#23
+BM25,Muốn nâng hạng giấy phép lái xe từ hạng B lên hạng C thì có phải học lại không?,170620#59,1.0,170620#59
+BM25,Xe khách có được chở hàng hóa nguy hiểm không?,170620#44,1.0,170620#44
+BM25,Cố ý gây thương tích trong lúc bị kích động mạnh do lỗi của nạn nhân thì bị xử lý thế nào?,96122#134,1.0,96122#134
+BM25,Có điều kiện mà cố tình không chấp hành bản án của tòa thì có bị đi tù không?,96122#379,9.0,187035#18
+BM25,Thẩm phán làm sai lệch hồ sơ vụ án bị phạt tù bao nhiêu năm?,96122#374,1.0,96122#374
+BM25,Mua chuộc nhân chứng khai sai sự thật bị xử lý hình sự thế nào?,96122#383,3.0,96035#317
+BM25,Tàng trữ trái phép vũ khí thô sơ thì bị phạt tù bao lâu?,96122#305,1.0,96122#305
+BM25,Cho người khác mượn nhà để sử dụng ma túy thì phạm tội gì?,96122#255,1.0,96122#255
+BM25,Bịa đặt chuyện sai sự thật để bôi nhọ danh dự người khác thì bị phạt thế nào?,96122#155,1.0,96122#155
+BM25,"Theo Hiến pháp, cơ quan nào thực hiện quyền tư pháp?",32801#101,,32801#19
+BM25,Bảo vệ Tổ quốc là trách nhiệm của ai theo Hiến pháp?,32801#63,4.0,32801#118
+BM25,Thủ tướng Chính phủ do ai bầu ra?,32801#97,,185347#0
+BM25,Công dân có quyền tham gia quản lý nhà nước và xã hội không?,32801#27,1.0,32801#27
+BM25,Nhiệm kỳ của mỗi khóa Quốc hội là bao nhiêu năm?,32801#70,2.0,44168#1
+BM25,Hiến pháp quy định thế nào về người Việt Nam định cư ở nước ngoài?,32801#17,4.0,14836#33
+BM25,Nhà nước được thu hồi đất trong những trường hợp nào theo Hiến pháp?,32801#53,1.0,32801#53
+BM25,Thời gian thử việc tối đa đối với công việc cần trình độ đại học là bao lâu?,139264#24,10.0,146567#8
+BM25,Tuổi nghỉ hưu của người lao động được quy định thế nào?,139264#168,4.0,152734#3
+BM25,Làm đủ 12 tháng thì người lao động được nghỉ phép năm bao nhiêu ngày?,139264#112,1.0,139264#112
+BM25,Nhân viên có hợp đồng không xác định thời hạn muốn nghỉ việc thì phải báo trước bao nhiêu ngày?,139264#34,3.0,26355#28
+BM25,Thời hiệu yêu cầu chia di sản thừa kế là nhà đất là bao lâu?,95942#622,1.0,95942#622
+BM25,Nam nữ bao nhiêu tuổi thì được kết hôn?,36870#7,1.0,36870#7
+BM25,Đi xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?,173920#6,,140152#46
+BM25,Vợ bị chồng bạo lực gia đình thì có được đơn phương ly hôn không?,36870#55,1.0,36870#55
+BM25,Những trường hợp nào thì không được cấp sổ đỏ?,177815#150,,12808#6
+BM25,Đất nông nghiệp giao cho cá nhân trực tiếp sản xuất có thời hạn sử dụng bao lâu?,177815#171,3.0,177815#175
+BM25,Muốn tách thửa đất thì cần đáp ứng điều kiện gì?,177815#219,1.0,177815#219
+Dense (Vietnamese_Embedding),Công ty có được trừ lương thay cho việc kỷ luật nhân viên không?,139264#126,1.0,139264#126
+Dense (Vietnamese_Embedding),Một ngày người lao động làm việc bình thường tối đa bao nhiêu tiếng?,139264#104,1.0,139264#104
+Dense (Vietnamese_Embedding),Doanh nghiệp muốn cho thuê lại lao động thì cần điều kiện gì?,139264#53,5.0,139264#52
+Dense (Vietnamese_Embedding),Tôi có được ký hợp đồng lao động với hai công ty cùng lúc không?,139264#18,1.0,139264#18
+Dense (Vietnamese_Embedding),Làm thêm giờ vào ngày lễ tết thì được trả lương ít nhất bao nhiêu phần trăm?,139264#97,1.0,139264#97
+Dense (Vietnamese_Embedding),Người lao động tham gia đình công có được trả lương không?,139264#206,1.0,139264#206
+Dense (Vietnamese_Embedding),"Vận động viên, diễn viên làm việc theo hợp đồng lao động có chế độ riêng không?",139264#165,,133028#0
+Dense (Vietnamese_Embedding),Người có quyền hưởng dụng tài sản có được cho người khác thuê lại quyền đó không?,95942#260,1.0,95942#260
+Dense (Vietnamese_Embedding),Người quản lý di sản có được bán tài sản thừa kế khi chưa có sự đồng ý của những người thừa kế không?,95942#616,1.0,95942#616
+Dense (Vietnamese_Embedding),Quyền sở hữu đối với hàng hóa đang trên đường vận chuyển giữa các nước được xác định theo pháp luật nước nào?,95942#677,1.0,95942#677
+Dense (Vietnamese_Embedding),Đứa bé đã thành thai nhưng sinh ra sau khi cha chết thì có được hưởng thừa kế không?,95942#612,1.0,95942#612
+Dense (Vietnamese_Embedding),"Các đồng sở hữu chung theo phần được khai thác, hưởng lợi từ tài sản chung như thế nào?",95942#216,1.0,95942#216
+Dense (Vietnamese_Embedding),Gửi giữ tài sản không thời hạn thì tôi có được lấy lại bất cứ lúc nào không?,95942#555,2.0,95942#558
+Dense (Vietnamese_Embedding),Thế nào là vật không chia được và chia nó thế nào khi cần phân chia?,95942#110,1.0,95942#110
+Dense (Vietnamese_Embedding),Khi tài sản chung không đủ chi tiêu thiết yếu cho gia đình thì vợ chồng có phải góp tài sản riêng không?,36870#29,1.0,36870#29
+Dense (Vietnamese_Embedding),Bố dượng có nghĩa vụ nuôi dưỡng con riêng của vợ không?,36870#78,1.0,36870#78
+Dense (Vietnamese_Embedding),Sổ đỏ là tài sản chung của vợ chồng thì có phải ghi tên cả hai người không?,36870#33,1.0,36870#33
+Dense (Vietnamese_Embedding),Vợ chồng đang trong thời kỳ hôn nhân có được thỏa thuận chia tài sản chung không?,36870#37,1.0,36870#37
+Dense (Vietnamese_Embedding),Vợ chồng có phải cùng chịu trách nhiệm với giao dịch do một người thực hiện không?,36870#26,1.0,36870#26
+Dense (Vietnamese_Embedding),Con sinh ra khi cha mẹ không đăng ký kết hôn có quyền như con trong giá thú không?,36870#67,3.0,36870#14
+Dense (Vietnamese_Embedding),Nhà đất chung nhưng giấy chứng nhận chỉ đứng tên chồng thì chồng có tự bán được không?,36870#25,1.0,36870#25
+Dense (Vietnamese_Embedding),Người đi bộ băng qua đường không đúng nơi quy định bị phạt bao nhiêu tiền?,173920#9,2.0,140152#8
+Dense (Vietnamese_Embedding),Dắt chó ra đường không dọn chất thải thì bị phạt thế nào?,173920#10,1.0,173920#10
+Dense (Vietnamese_Embedding),Lái xe máy chuyên dùng mà không có bảo hiểm trách nhiệm dân sự bị phạt bao nhiêu?,173920#18,1.0,173920#18
+Dense (Vietnamese_Embedding),Xe đăng ký ở khu kinh tế cửa khẩu đi không có phù hiệu kiểm soát thì bị xử phạt ra sao?,173920#37,2.0,140152#35
+Dense (Vietnamese_Embedding),Thời hiệu xử phạt vi phạm hành chính về giao thông đường bộ là bao lâu?,173920#3,1.0,173920#3
+Dense (Vietnamese_Embedding),Xe mang biển số nước ngoài chở khách mà không có danh sách hành khách bị phạt bao nhiêu?,173920#36,1.0,173920#36
+Dense (Vietnamese_Embedding),Chở hàng siêu trường siêu trọng không có báo hiệu kích thước bị phạt thế nào?,173920#21,3.0,140152#24
+Dense (Vietnamese_Embedding),Thù lao của kiểm soát viên công ty cổ phần do ai quyết định?,142881#171,1.0,142881#171
+Dense (Vietnamese_Embedding),Công ty cổ phần có thể lựa chọn những mô hình tổ chức quản lý nào?,142881#136,2.0,142847#136
+Dense (Vietnamese_Embedding),Thành viên hội đồng quản trị không tham gia hoạt động 6 tháng liên tục thì có bị bãi nhiệm không?,142881#159,1.0,142881#159
+Dense (Vietnamese_Embedding),Công ty TNHH hai thành viên trở lên được có tối đa bao nhiêu thành viên?,142881#45,2.0,142847#45
+Dense (Vietnamese_Embedding),Khi nào một công ty được xem là công ty mẹ của công ty khác?,142881#194,2.0,142847#194
+Dense (Vietnamese_Embedding),Công ty cổ phần cần tối thiểu bao nhiêu cổ đông?,142881#110,6.0,142847#119
+Dense (Vietnamese_Embedding),Tài sản của công ty hợp danh gồm những gì?,142881#178,1.0,142881#178
+Dense (Vietnamese_Embedding),Tranh chấp về quyền sở hữu nhà ở do cơ quan nào giải quyết?,169032#192,1.0,169032#192
+Dense (Vietnamese_Embedding),Hợp đồng mua bán nhà ở phải có những nội dung gì?,169032#161,1.0,169032#161
+Dense (Vietnamese_Embedding),Người mua căn hộ chung cư phải đóng kinh phí bảo trì bao nhiêu phần trăm?,169032#150,1.0,169032#150
+Dense (Vietnamese_Embedding),Nhà ở cho lực lượng vũ trang nhân dân được đầu tư theo những loại dự án nào?,169032#103,1.0,169032#103
+Dense (Vietnamese_Embedding),Ai có trách nhiệm tổ chức kiểm định chất lượng nhà chung cư cũ?,169032#59,1.0,169032#59
+Dense (Vietnamese_Embedding),Chủ nhà muốn đổi căn nhà đang cho thuê thì phải báo trước cho người thuê bao lâu?,169032#176,1.0,169032#176
+Dense (Vietnamese_Embedding),Việc phá dỡ nhà chung cư để xây lại do ai thực hiện?,169032#73,1.0,169032#73
+Dense (Vietnamese_Embedding),Sau khi nộp đủ hồ sơ đăng ký thường trú thì bao lâu được giải quyết?,146648#21,1.0,146648#21
+Dense (Vietnamese_Embedding),Công dân có những nghĩa vụ gì về cư trú?,146648#8,1.0,146648#8
+Dense (Vietnamese_Embedding),Nhà nước bảo đảm quyền tự do cư trú của công dân bằng cách nào?,146648#4,1.0,146648#4
+Dense (Vietnamese_Embedding),Đến ở nơi khác bao nhiêu ngày thì phải đăng ký tạm trú và tạm trú tối đa được bao lâu?,146648#26,1.0,146648#26
+Dense (Vietnamese_Embedding),Người không có nơi thường trú và tạm trú thì nơi cư trú được xác định ở đâu?,146648#18,1.0,146648#18
+Dense (Vietnamese_Embedding),Người sống trên tàu thuyền thì nơi cư trú của họ là ở đâu?,146648#15,1.0,146648#15
+Dense (Vietnamese_Embedding),Việt Nam hợp tác quốc tế về quản lý cư trú như thế nào?,146648#5,1.0,146648#5
+Dense (Vietnamese_Embedding),Xe ô tô có được kéo theo xe ô tô khác bị hỏng không và cần điều kiện gì?,170620#28,1.0,170620#28
+Dense (Vietnamese_Embedding),Cơ sở dữ liệu về trật tự an toàn giao thông đường bộ gồm những dữ liệu nào?,170620#6,1.0,170620#6
+Dense (Vietnamese_Embedding),Bao nhiêu tuổi thì được điều khiển xe gắn máy?,170620#58,1.0,170620#58
+Dense (Vietnamese_Embedding),Cảnh sát giao thông có được trưng dụng xe của người dân trong trường hợp khẩn cấp không?,170620#67,1.0,170620#67
+Dense (Vietnamese_Embedding),Khi nào được chở người trên thùng xe tải?,170620#27,1.0,170620#27
+Dense (Vietnamese_Embedding),Muốn nâng hạng giấy phép lái xe từ hạng B lên hạng C thì có phải học lại không?,170620#59,1.0,170620#59
+Dense (Vietnamese_Embedding),Xe khách có được chở hàng hóa nguy hiểm không?,170620#44,3.0,166653#2
+Dense (Vietnamese_Embedding),Cố ý gây thương tích trong lúc bị kích động mạnh do lỗi của nạn nhân thì bị xử lý thế nào?,96122#134,1.0,96122#134
+Dense (Vietnamese_Embedding),Có điều kiện mà cố tình không chấp hành bản án của tòa thì có bị đi tù không?,96122#379,1.0,96122#379
+Dense (Vietnamese_Embedding),Thẩm phán làm sai lệch hồ sơ vụ án bị phạt tù bao nhiêu năm?,96122#374,1.0,96122#374
+Dense (Vietnamese_Embedding),Mua chuộc nhân chứng khai sai sự thật bị xử lý hình sự thế nào?,96122#383,1.0,96122#383
+Dense (Vietnamese_Embedding),Tàng trữ trái phép vũ khí thô sơ thì bị phạt tù bao lâu?,96122#305,1.0,96122#305
+Dense (Vietnamese_Embedding),Cho người khác mượn nhà để sử dụng ma túy thì phạm tội gì?,96122#255,1.0,96122#255
+Dense (Vietnamese_Embedding),Bịa đặt chuyện sai sự thật để bôi nhọ danh dự người khác thì bị phạt thế nào?,96122#155,1.0,96122#155
+Dense (Vietnamese_Embedding),"Theo Hiến pháp, cơ quan nào thực hiện quyền tư pháp?",32801#101,2.0,170570#2
+Dense (Vietnamese_Embedding),Bảo vệ Tổ quốc là trách nhiệm của ai theo Hiến pháp?,32801#63,1.0,32801#63
+Dense (Vietnamese_Embedding),Thủ tướng Chính phủ do ai bầu ra?,32801#97,1.0,32801#97
+Dense (Vietnamese_Embedding),Công dân có quyền tham gia quản lý nhà nước và xã hội không?,32801#27,1.0,32801#27
+Dense (Vietnamese_Embedding),Nhiệm kỳ của mỗi khóa Quốc hội là bao nhiêu năm?,32801#70,2.0,44168#1
+Dense (Vietnamese_Embedding),Hiến pháp quy định thế nào về người Việt Nam định cư ở nước ngoài?,32801#17,1.0,32801#17
+Dense (Vietnamese_Embedding),Nhà nước được thu hồi đất trong những trường hợp nào theo Hiến pháp?,32801#53,1.0,32801#53
+Dense (Vietnamese_Embedding),Thời gian thử việc tối đa đối với công việc cần trình độ đại học là bao lâu?,139264#24,1.0,139264#24
+Dense (Vietnamese_Embedding),Tuổi nghỉ hưu của người lao động được quy định thế nào?,139264#168,1.0,139264#168
+Dense (Vietnamese_Embedding),Làm đủ 12 tháng thì người lao động được nghỉ phép năm bao nhiêu ngày?,139264#112,1.0,139264#112
+Dense (Vietnamese_Embedding),Nhân viên có hợp đồng không xác định thời hạn muốn nghỉ việc thì phải báo trước bao nhiêu ngày?,139264#34,2.0,139264#35
+Dense (Vietnamese_Embedding),Thời hiệu yêu cầu chia di sản thừa kế là nhà đất là bao lâu?,95942#622,1.0,95942#622
+Dense (Vietnamese_Embedding),Nam nữ bao nhiêu tuổi thì được kết hôn?,36870#7,1.0,36870#7
+Dense (Vietnamese_Embedding),Đi xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?,173920#6,10.0,140152#5
+Dense (Vietnamese_Embedding),Vợ bị chồng bạo lực gia đình thì có được đơn phương ly hôn không?,36870#55,1.0,36870#55
+Dense (Vietnamese_Embedding),Những trường hợp nào thì không được cấp sổ đỏ?,177815#150,1.0,177815#150
+Dense (Vietnamese_Embedding),Đất nông nghiệp giao cho cá nhân trực tiếp sản xuất có thời hạn sử dụng bao lâu?,177815#171,1.0,177815#171
+Dense (Vietnamese_Embedding),Muốn tách thửa đất thì cần đáp ứng điều kiện gì?,177815#219,1.0,177815#219
+Hybrid (RRF),Công ty có được trừ lương thay cho việc kỷ luật nhân viên không?,139264#126,5.0,30468#6
+Hybrid (RRF),Một ngày người lao động làm việc bình thường tối đa bao nhiêu tiếng?,139264#104,2.0,139264#106
+Hybrid (RRF),Doanh nghiệp muốn cho thuê lại lao động thì cần điều kiện gì?,139264#53,2.0,139264#54
+Hybrid (RRF),Tôi có được ký hợp đồng lao động với hai công ty cùng lúc không?,139264#18,9.0,28019#0
+Hybrid (RRF),Làm thêm giờ vào ngày lễ tết thì được trả lương ít nhất bao nhiêu phần trăm?,139264#97,1.0,139264#97
+Hybrid (RRF),Người lao động tham gia đình công có được trả lương không?,139264#206,1.0,139264#206
+Hybrid (RRF),"Vận động viên, diễn viên làm việc theo hợp đồng lao động có chế độ riêng không?",139264#165,,133028#0
+Hybrid (RRF),Người có quyền hưởng dụng tài sản có được cho người khác thuê lại quyền đó không?,95942#260,2.0,177815#36
+Hybrid (RRF),Người quản lý di sản có được bán tài sản thừa kế khi chưa có sự đồng ý của những người thừa kế không?,95942#616,1.0,95942#616
+Hybrid (RRF),Quyền sở hữu đối với hàng hóa đang trên đường vận chuyển giữa các nước được xác định theo pháp luật nước nào?,95942#677,1.0,95942#677
+Hybrid (RRF),Đứa bé đã thành thai nhưng sinh ra sau khi cha chết thì có được hưởng thừa kế không?,95942#612,1.0,95942#612
+Hybrid (RRF),"Các đồng sở hữu chung theo phần được khai thác, hưởng lợi từ tài sản chung như thế nào?",95942#216,1.0,95942#216
+Hybrid (RRF),Gửi giữ tài sản không thời hạn thì tôi có được lấy lại bất cứ lúc nào không?,95942#555,1.0,95942#555
+Hybrid (RRF),Thế nào là vật không chia được và chia nó thế nào khi cần phân chia?,95942#110,1.0,95942#110
+Hybrid (RRF),Khi tài sản chung không đủ chi tiêu thiết yếu cho gia đình thì vợ chồng có phải góp tài sản riêng không?,36870#29,1.0,36870#29
+Hybrid (RRF),Bố dượng có nghĩa vụ nuôi dưỡng con riêng của vợ không?,36870#78,1.0,36870#78
+Hybrid (RRF),Sổ đỏ là tài sản chung của vợ chồng thì có phải ghi tên cả hai người không?,36870#33,1.0,36870#33
+Hybrid (RRF),Vợ chồng đang trong thời kỳ hôn nhân có được thỏa thuận chia tài sản chung không?,36870#37,1.0,36870#37
+Hybrid (RRF),Vợ chồng có phải cùng chịu trách nhiệm với giao dịch do một người thực hiện không?,36870#26,1.0,36870#26
+Hybrid (RRF),Con sinh ra khi cha mẹ không đăng ký kết hôn có quyền như con trong giá thú không?,36870#67,4.0,95942#38
+Hybrid (RRF),Nhà đất chung nhưng giấy chứng nhận chỉ đứng tên chồng thì chồng có tự bán được không?,36870#25,1.0,36870#25
+Hybrid (RRF),Người đi bộ băng qua đường không đúng nơi quy định bị phạt bao nhiêu tiền?,173920#9,1.0,173920#9
+Hybrid (RRF),Dắt chó ra đường không dọn chất thải thì bị phạt thế nào?,173920#10,1.0,173920#10
+Hybrid (RRF),Lái xe máy chuyên dùng mà không có bảo hiểm trách nhiệm dân sự bị phạt bao nhiêu?,173920#18,1.0,173920#18
+Hybrid (RRF),Xe đăng ký ở khu kinh tế cửa khẩu đi không có phù hiệu kiểm soát thì bị xử phạt ra sao?,173920#37,1.0,173920#37
+Hybrid (RRF),Thời hiệu xử phạt vi phạm hành chính về giao thông đường bộ là bao lâu?,173920#3,2.0,153266#2
+Hybrid (RRF),Xe mang biển số nước ngoài chở khách mà không có danh sách hành khách bị phạt bao nhiêu?,173920#36,5.0,140152#22
+Hybrid (RRF),Chở hàng siêu trường siêu trọng không có báo hiệu kích thước bị phạt thế nào?,173920#21,2.0,140152#24
+Hybrid (RRF),Thù lao của kiểm soát viên công ty cổ phần do ai quyết định?,142881#171,2.0,142847#171
+Hybrid (RRF),Công ty cổ phần có thể lựa chọn những mô hình tổ chức quản lý nào?,142881#136,1.0,142881#136
+Hybrid (RRF),Thành viên hội đồng quản trị không tham gia hoạt động 6 tháng liên tục thì có bị bãi nhiệm không?,142881#159,1.0,142881#159
+Hybrid (RRF),Công ty TNHH hai thành viên trở lên được có tối đa bao nhiêu thành viên?,142881#45,2.0,142847#45
+Hybrid (RRF),Khi nào một công ty được xem là công ty mẹ của công ty khác?,142881#194,2.0,142847#194
+Hybrid (RRF),Công ty cổ phần cần tối thiểu bao nhiêu cổ đông?,142881#110,1.0,142881#110
+Hybrid (RRF),Tài sản của công ty hợp danh gồm những gì?,142881#178,2.0,142847#178
+Hybrid (RRF),Tranh chấp về quyền sở hữu nhà ở do cơ quan nào giải quyết?,169032#192,1.0,169032#192
+Hybrid (RRF),Hợp đồng mua bán nhà ở phải có những nội dung gì?,169032#161,2.0,169032#163
+Hybrid (RRF),Người mua căn hộ chung cư phải đóng kinh phí bảo trì bao nhiêu phần trăm?,169032#150,1.0,169032#150
+Hybrid (RRF),Nhà ở cho lực lượng vũ trang nhân dân được đầu tư theo những loại dự án nào?,169032#103,1.0,169032#103
+Hybrid (RRF),Ai có trách nhiệm tổ chức kiểm định chất lượng nhà chung cư cũ?,169032#59,1.0,169032#59
+Hybrid (RRF),Chủ nhà muốn đổi căn nhà đang cho thuê thì phải báo trước cho người thuê bao lâu?,169032#176,1.0,169032#176
+Hybrid (RRF),Việc phá dỡ nhà chung cư để xây lại do ai thực hiện?,169032#73,1.0,169032#73
+Hybrid (RRF),Sau khi nộp đủ hồ sơ đăng ký thường trú thì bao lâu được giải quyết?,146648#21,1.0,146648#21
+Hybrid (RRF),Công dân có những nghĩa vụ gì về cư trú?,146648#8,1.0,146648#8
+Hybrid (RRF),Nhà nước bảo đảm quyền tự do cư trú của công dân bằng cách nào?,146648#4,1.0,146648#4
+Hybrid (RRF),Đến ở nơi khác bao nhiêu ngày thì phải đăng ký tạm trú và tạm trú tối đa được bao lâu?,146648#26,1.0,146648#26
+Hybrid (RRF),Người không có nơi thường trú và tạm trú thì nơi cư trú được xác định ở đâu?,146648#18,2.0,401e82e0-7cf1-11f1-962a-a92b40ea08f1#57
+Hybrid (RRF),Người sống trên tàu thuyền thì nơi cư trú của họ là ở đâu?,146648#15,1.0,146648#15
+Hybrid (RRF),Việt Nam hợp tác quốc tế về quản lý cư trú như thế nào?,146648#5,1.0,146648#5
+Hybrid (RRF),Xe ô tô có được kéo theo xe ô tô khác bị hỏng không và cần điều kiện gì?,170620#28,1.0,170620#28
+Hybrid (RRF),Cơ sở dữ liệu về trật tự an toàn giao thông đường bộ gồm những dữ liệu nào?,170620#6,1.0,170620#6
+Hybrid (RRF),Bao nhiêu tuổi thì được điều khiển xe gắn máy?,170620#58,1.0,170620#58
+Hybrid (RRF),Cảnh sát giao thông có được trưng dụng xe của người dân trong trường hợp khẩn cấp không?,170620#67,5.0,174961#17
+Hybrid (RRF),Khi nào được chở người trên thùng xe tải?,170620#27,1.0,170620#27
+Hybrid (RRF),Muốn nâng hạng giấy phép lái xe từ hạng B lên hạng C thì có phải học lại không?,170620#59,1.0,170620#59
+Hybrid (RRF),Xe khách có được chở hàng hóa nguy hiểm không?,170620#44,1.0,170620#44
+Hybrid (RRF),Cố ý gây thương tích trong lúc bị kích động mạnh do lỗi của nạn nhân thì bị xử lý thế nào?,96122#134,1.0,96122#134
+Hybrid (RRF),Có điều kiện mà cố tình không chấp hành bản án của tòa thì có bị đi tù không?,96122#379,1.0,96122#379
+Hybrid (RRF),Thẩm phán làm sai lệch hồ sơ vụ án bị phạt tù bao nhiêu năm?,96122#374,1.0,96122#374
+Hybrid (RRF),Mua chuộc nhân chứng khai sai sự thật bị xử lý hình sự thế nào?,96122#383,1.0,96122#383
+Hybrid (RRF),Tàng trữ trái phép vũ khí thô sơ thì bị phạt tù bao lâu?,96122#305,1.0,96122#305
+Hybrid (RRF),Cho người khác mượn nhà để sử dụng ma túy thì phạm tội gì?,96122#255,1.0,96122#255
+Hybrid (RRF),Bịa đặt chuyện sai sự thật để bôi nhọ danh dự người khác thì bị phạt thế nào?,96122#155,1.0,96122#155
+Hybrid (RRF),"Theo Hiến pháp, cơ quan nào thực hiện quyền tư pháp?",32801#101,3.0,32801#68
+Hybrid (RRF),Bảo vệ Tổ quốc là trách nhiệm của ai theo Hiến pháp?,32801#63,2.0,32801#118
+Hybrid (RRF),Thủ tướng Chính phủ do ai bầu ra?,32801#97,4.0,175258#3
+Hybrid (RRF),Công dân có quyền tham gia quản lý nhà nước và xã hội không?,32801#27,1.0,32801#27
+Hybrid (RRF),Nhiệm kỳ của mỗi khóa Quốc hội là bao nhiêu năm?,32801#70,2.0,44168#1
+Hybrid (RRF),Hiến pháp quy định thế nào về người Việt Nam định cư ở nước ngoài?,32801#17,1.0,32801#17
+Hybrid (RRF),Nhà nước được thu hồi đất trong những trường hợp nào theo Hiến pháp?,32801#53,1.0,32801#53
+Hybrid (RRF),Thời gian thử việc tối đa đối với công việc cần trình độ đại học là bao lâu?,139264#24,1.0,139264#24
+Hybrid (RRF),Tuổi nghỉ hưu của người lao động được quy định thế nào?,139264#168,2.0,152734#3
+Hybrid (RRF),Làm đủ 12 tháng thì người lao động được nghỉ phép năm bao nhiêu ngày?,139264#112,1.0,139264#112
+Hybrid (RRF),Nhân viên có hợp đồng không xác định thời hạn muốn nghỉ việc thì phải báo trước bao nhiêu ngày?,139264#34,3.0,26355#28
+Hybrid (RRF),Thời hiệu yêu cầu chia di sản thừa kế là nhà đất là bao lâu?,95942#622,1.0,95942#622
+Hybrid (RRF),Nam nữ bao nhiêu tuổi thì được kết hôn?,36870#7,1.0,36870#7
+Hybrid (RRF),Đi xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?,173920#6,8.0,140152#46
+Hybrid (RRF),Vợ bị chồng bạo lực gia đình thì có được đơn phương ly hôn không?,36870#55,1.0,36870#55
+Hybrid (RRF),Những trường hợp nào thì không được cấp sổ đỏ?,177815#150,2.0,12808#6
+Hybrid (RRF),Đất nông nghiệp giao cho cá nhân trực tiếp sản xuất có thời hạn sử dụng bao lâu?,177815#171,2.0,177815#175
+Hybrid (RRF),Muốn tách thửa đất thì cần đáp ứng điều kiện gì?,177815#219,1.0,177815#219
+Hybrid + rerank,Công ty có được trừ lương thay cho việc kỷ luật nhân viên không?,139264#126,1.0,139264#126
+Hybrid + rerank,Một ngày người lao động làm việc bình thường tối đa bao nhiêu tiếng?,139264#104,1.0,139264#104
+Hybrid + rerank,Doanh nghiệp muốn cho thuê lại lao động thì cần điều kiện gì?,139264#53,2.0,134611#4
+Hybrid + rerank,Tôi có được ký hợp đồng lao động với hai công ty cùng lúc không?,139264#18,1.0,139264#18
+Hybrid + rerank,Làm thêm giờ vào ngày lễ tết thì được trả lương ít nhất bao nhiêu phần trăm?,139264#97,1.0,139264#97
+Hybrid + rerank,Người lao động tham gia đình công có được trả lương không?,139264#206,1.0,139264#206
+Hybrid + rerank,"Vận động viên, diễn viên làm việc theo hợp đồng lao động có chế độ riêng không?",139264#165,,158651#2
+Hybrid + rerank,Người có quyền hưởng dụng tài sản có được cho người khác thuê lại quyền đó không?,95942#260,1.0,95942#260
+Hybrid + rerank,Người quản lý di sản có được bán tài sản thừa kế khi chưa có sự đồng ý của những người thừa kế không?,95942#616,1.0,95942#616
+Hybrid + rerank,Quyền sở hữu đối với hàng hóa đang trên đường vận chuyển giữa các nước được xác định theo pháp luật nước nào?,95942#677,1.0,95942#677
+Hybrid + rerank,Đứa bé đã thành thai nhưng sinh ra sau khi cha chết thì có được hưởng thừa kế không?,95942#612,1.0,95942#612
+Hybrid + rerank,"Các đồng sở hữu chung theo phần được khai thác, hưởng lợi từ tài sản chung như thế nào?",95942#216,1.0,95942#216
+Hybrid + rerank,Gửi giữ tài sản không thời hạn thì tôi có được lấy lại bất cứ lúc nào không?,95942#555,1.0,95942#555
+Hybrid + rerank,Thế nào là vật không chia được và chia nó thế nào khi cần phân chia?,95942#110,1.0,95942#110
+Hybrid + rerank,Khi tài sản chung không đủ chi tiêu thiết yếu cho gia đình thì vợ chồng có phải góp tài sản riêng không?,36870#29,1.0,36870#29
+Hybrid + rerank,Bố dượng có nghĩa vụ nuôi dưỡng con riêng của vợ không?,36870#78,1.0,36870#78
+Hybrid + rerank,Sổ đỏ là tài sản chung của vợ chồng thì có phải ghi tên cả hai người không?,36870#33,2.0,177815#134
+Hybrid + rerank,Vợ chồng đang trong thời kỳ hôn nhân có được thỏa thuận chia tài sản chung không?,36870#37,1.0,36870#37
+Hybrid + rerank,Vợ chồng có phải cùng chịu trách nhiệm với giao dịch do một người thực hiện không?,36870#26,1.0,36870#26
+Hybrid + rerank,Con sinh ra khi cha mẹ không đăng ký kết hôn có quyền như con trong giá thú không?,36870#67,5.0,36870#87
+Hybrid + rerank,Nhà đất chung nhưng giấy chứng nhận chỉ đứng tên chồng thì chồng có tự bán được không?,36870#25,3.0,36870#33
+Hybrid + rerank,Người đi bộ băng qua đường không đúng nơi quy định bị phạt bao nhiêu tiền?,173920#9,1.0,173920#9
+Hybrid + rerank,Dắt chó ra đường không dọn chất thải thì bị phạt thế nào?,173920#10,2.0,140152#9
+Hybrid + rerank,Lái xe máy chuyên dùng mà không có bảo hiểm trách nhiệm dân sự bị phạt bao nhiêu?,173920#18,1.0,173920#18
+Hybrid + rerank,Xe đăng ký ở khu kinh tế cửa khẩu đi không có phù hiệu kiểm soát thì bị xử phạt ra sao?,173920#37,2.0,140152#35
+Hybrid + rerank,Thời hiệu xử phạt vi phạm hành chính về giao thông đường bộ là bao lâu?,173920#3,1.0,173920#3
+Hybrid + rerank,Xe mang biển số nước ngoài chở khách mà không có danh sách hành khách bị phạt bao nhiêu?,173920#36,3.0,153339#1
+Hybrid + rerank,Chở hàng siêu trường siêu trọng không có báo hiệu kích thước bị phạt thế nào?,173920#21,2.0,140152#24
+Hybrid + rerank,Thù lao của kiểm soát viên công ty cổ phần do ai quyết định?,142881#171,1.0,142881#171
+Hybrid + rerank,Công ty cổ phần có thể lựa chọn những mô hình tổ chức quản lý nào?,142881#136,1.0,142881#136
+Hybrid + rerank,Thành viên hội đồng quản trị không tham gia hoạt động 6 tháng liên tục thì có bị bãi nhiệm không?,142881#159,1.0,142881#159
+Hybrid + rerank,Công ty TNHH hai thành viên trở lên được có tối đa bao nhiêu thành viên?,142881#45,1.0,142881#45
+Hybrid + rerank,Khi nào một công ty được xem là công ty mẹ của công ty khác?,142881#194,1.0,142881#194
+Hybrid + rerank,Công ty cổ phần cần tối thiểu bao nhiêu cổ đông?,142881#110,2.0,142847#110
+Hybrid + rerank,Tài sản của công ty hợp danh gồm những gì?,142881#178,2.0,142847#178
+Hybrid + rerank,Tranh chấp về quyền sở hữu nhà ở do cơ quan nào giải quyết?,169032#192,1.0,169032#192
+Hybrid + rerank,Hợp đồng mua bán nhà ở phải có những nội dung gì?,169032#161,3.0,169032#163
+Hybrid + rerank,Người mua căn hộ chung cư phải đóng kinh phí bảo trì bao nhiêu phần trăm?,169032#150,1.0,169032#150
+Hybrid + rerank,Nhà ở cho lực lượng vũ trang nhân dân được đầu tư theo những loại dự án nào?,169032#103,1.0,169032#103
+Hybrid + rerank,Ai có trách nhiệm tổ chức kiểm định chất lượng nhà chung cư cũ?,169032#59,1.0,169032#59
+Hybrid + rerank,Chủ nhà muốn đổi căn nhà đang cho thuê thì phải báo trước cho người thuê bao lâu?,169032#176,1.0,169032#176
+Hybrid + rerank,Việc phá dỡ nhà chung cư để xây lại do ai thực hiện?,169032#73,1.0,169032#73
+Hybrid + rerank,Sau khi nộp đủ hồ sơ đăng ký thường trú thì bao lâu được giải quyết?,146648#21,1.0,146648#21
+Hybrid + rerank,Công dân có những nghĩa vụ gì về cư trú?,146648#8,1.0,146648#8
+Hybrid + rerank,Nhà nước bảo đảm quyền tự do cư trú của công dân bằng cách nào?,146648#4,1.0,146648#4
+Hybrid + rerank,Đến ở nơi khác bao nhiêu ngày thì phải đăng ký tạm trú và tạm trú tối đa được bao lâu?,146648#26,1.0,146648#26
+Hybrid + rerank,Người không có nơi thường trú và tạm trú thì nơi cư trú được xác định ở đâu?,146648#18,1.0,146648#18
+Hybrid + rerank,Người sống trên tàu thuyền thì nơi cư trú của họ là ở đâu?,146648#15,1.0,146648#15
+Hybrid + rerank,Việt Nam hợp tác quốc tế về quản lý cư trú như thế nào?,146648#5,1.0,146648#5
+Hybrid + rerank,Xe ô tô có được kéo theo xe ô tô khác bị hỏng không và cần điều kiện gì?,170620#28,1.0,170620#28
+Hybrid + rerank,Cơ sở dữ liệu về trật tự an toàn giao thông đường bộ gồm những dữ liệu nào?,170620#6,1.0,170620#6
+Hybrid + rerank,Bao nhiêu tuổi thì được điều khiển xe gắn máy?,170620#58,1.0,170620#58
+Hybrid + rerank,Cảnh sát giao thông có được trưng dụng xe của người dân trong trường hợp khẩn cấp không?,170620#67,8.0,12811#4
+Hybrid + rerank,Khi nào được chở người trên thùng xe tải?,170620#27,1.0,170620#27
+Hybrid + rerank,Muốn nâng hạng giấy phép lái xe từ hạng B lên hạng C thì có phải học lại không?,170620#59,1.0,170620#59
+Hybrid + rerank,Xe khách có được chở hàng hóa nguy hiểm không?,170620#44,1.0,170620#44
+Hybrid + rerank,Cố ý gây thương tích trong lúc bị kích động mạnh do lỗi của nạn nhân thì bị xử lý thế nào?,96122#134,1.0,96122#134
+Hybrid + rerank,Có điều kiện mà cố tình không chấp hành bản án của tòa thì có bị đi tù không?,96122#379,1.0,96122#379
+Hybrid + rerank,Thẩm phán làm sai lệch hồ sơ vụ án bị phạt tù bao nhiêu năm?,96122#374,1.0,96122#374
+Hybrid + rerank,Mua chuộc nhân chứng khai sai sự thật bị xử lý hình sự thế nào?,96122#383,1.0,96122#383
+Hybrid + rerank,Tàng trữ trái phép vũ khí thô sơ thì bị phạt tù bao lâu?,96122#305,1.0,96122#305
+Hybrid + rerank,Cho người khác mượn nhà để sử dụng ma túy thì phạm tội gì?,96122#255,1.0,96122#255
+Hybrid + rerank,Bịa đặt chuyện sai sự thật để bôi nhọ danh dự người khác thì bị phạt thế nào?,96122#155,1.0,96122#155
+Hybrid + rerank,"Theo Hiến pháp, cơ quan nào thực hiện quyền tư pháp?",32801#101,1.0,32801#101
+Hybrid + rerank,Bảo vệ Tổ quốc là trách nhiệm của ai theo Hiến pháp?,32801#63,2.0,32801#44
+Hybrid + rerank,Thủ tướng Chính phủ do ai bầu ra?,32801#97,3.0,175258#3
+Hybrid + rerank,Công dân có quyền tham gia quản lý nhà nước và xã hội không?,32801#27,1.0,32801#27
+Hybrid + rerank,Nhiệm kỳ của mỗi khóa Quốc hội là bao nhiêu năm?,32801#70,2.0,44168#1
+Hybrid + rerank,Hiến pháp quy định thế nào về người Việt Nam định cư ở nước ngoài?,32801#17,1.0,32801#17
+Hybrid + rerank,Nhà nước được thu hồi đất trong những trường hợp nào theo Hiến pháp?,32801#53,1.0,32801#53
+Hybrid + rerank,Thời gian thử việc tối đa đối với công việc cần trình độ đại học là bao lâu?,139264#24,1.0,139264#24
+Hybrid + rerank,Tuổi nghỉ hưu của người lao động được quy định thế nào?,139264#168,1.0,139264#168
+Hybrid + rerank,Làm đủ 12 tháng thì người lao động được nghỉ phép năm bao nhiêu ngày?,139264#112,1.0,139264#112
+Hybrid + rerank,Nhân viên có hợp đồng không xác định thời hạn muốn nghỉ việc thì phải báo trước bao nhiêu ngày?,139264#34,2.0,139264#35
+Hybrid + rerank,Thời hiệu yêu cầu chia di sản thừa kế là nhà đất là bao lâu?,95942#622,1.0,95942#622
+Hybrid + rerank,Nam nữ bao nhiêu tuổi thì được kết hôn?,36870#7,1.0,36870#7
+Hybrid + rerank,Đi xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?,173920#6,8.0,140152#5
+Hybrid + rerank,Vợ bị chồng bạo lực gia đình thì có được đơn phương ly hôn không?,36870#55,1.0,36870#55
+Hybrid + rerank,Những trường hợp nào thì không được cấp sổ đỏ?,177815#150,1.0,177815#150
+Hybrid + rerank,Đất nông nghiệp giao cho cá nhân trực tiếp sản xuất có thời hạn sử dụng bao lâu?,177815#171,1.0,177815#171
+Hybrid + rerank,Muốn tách thửa đất thì cần đáp ứng điều kiện gì?,177815#219,1.0,177815#219
