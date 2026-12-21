@@ -151,5 +151,13 @@ def test_question_quota_per_client_and_per_day():
     now[0] = 86400.0 + 1
     assert quota.take("a") is None  # a new UTC day resets both
 
-    assert client_id({"x-forwarded-for": "1.2.3.4, 10.0.0.1"}, "10.0.0.2") == "1.2.3.4"
-    assert client_id({}, "127.0.0.1") == "127.0.0.1"
+    forged = {"x-forwarded-for": "6.6.6.6, 1.2.3.4"}  # the client wrote 6.6.6.6, our proxy appended 1.2.3.4
+    assert client_id(forged, "10.0.0.2", trusted_proxies=1) == "1.2.3.4"
+    assert client_id(forged, "10.0.0.2") == "10.0.0.2"  # no trusted proxy: the socket peer
+    assert client_id({"x-forwarded-for": "not-an-ip"}, None, trusted_proxies=1) == "unknown"
+
+    small = QuestionQuota(per_client=5, window_s=60, daily_total=100, max_clients=2, clock=lambda: now[0])
+    assert small.take("x") is None and small.take("y") is None
+    assert small.take("z") == "daily"  # table full of active clients
+    now[0] += 61
+    assert small.take("z") is None  # idle clients are pruned

@@ -6,6 +6,7 @@ Environment:
   LLM_MODEL, LLM_BASE_URL, LLM_API_KEY   any OpenAI-compatible chat endpoint
   VNLAW_RERANK       1 to rerank with the cross-encoder (needs a GPU to be fast), 0 (default) to skip
   VNLAW_QUESTIONS_PER_HOUR, VNLAW_QUESTIONS_PER_DAY   LLM questions allowed per client per hour (15) and in total per day (500)
+  VNLAW_TRUSTED_PROXIES   proxies in front of the app that append to X-Forwarded-For (0: use the socket peer)
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ QUOTA = QuestionQuota(
     per_client=int(os.environ.get("VNLAW_QUESTIONS_PER_HOUR", 15)),
     daily_total=int(os.environ.get("VNLAW_QUESTIONS_PER_DAY", 500)),
 )
+# proxies in front of the app that append to X-Forwarded-For; 0 means the socket peer is the caller
+TRUSTED_PROXIES = int(os.environ.get("VNLAW_TRUSTED_PROXIES", 0))
 QUOTA_MESSAGES = {
     "client": "Bạn đã hỏi quá nhiều trong một giờ qua. Hãy thử lại sau ít phút, hoặc dùng tab Tra cứu điều luật (không giới hạn).",
     "daily": "Bản demo đã dùng hết lượt hỏi của hôm nay. Hãy quay lại vào ngày mai, hoặc dùng tab Tra cứu điều luật.",
@@ -132,9 +135,9 @@ def chat(message: str, history: list[dict], request: gr.Request):
         return
 
     # the quota lives on the server: reloading the page does not reset it
-    refused = QUOTA.take(
-        client_id(dict(request.headers) if request else None, request.client.host if request and request.client else None)
-    )
+    headers = dict(request.headers) if request else None
+    peer = request.client.host if request and request.client else None
+    refused = QUOTA.take(client_id(headers, peer, TRUSTED_PROXIES))
     if refused:
         history.append({"role": "assistant", "content": QUOTA_MESSAGES[refused]})
         yield history, gr.skip(), gr.skip(), gr.skip()
