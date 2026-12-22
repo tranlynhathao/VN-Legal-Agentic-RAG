@@ -14,6 +14,10 @@ const URLS = {
   mcp: `${API || location.origin}/mcp/`,
 };
 const COLD_START_MS = 2500;
+// one real run, recorded from the live API and replayed at its own pace: no server call, no cold start
+const REPLAY_URL = new URL("./replay.json", import.meta.url).href;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -222,10 +226,10 @@ function sourceCard(id, s, { cited = null, score = false, refs = null } = {}) {
   const label = `<span class="source__id num">${esc(id)}</span>`;
   return `<article class="source${state}" id="src-${esc(id.replace("#", "r"))}" tabindex="-1">
     <div class="source__head">${label}<span class="source__ref">${esc(s.ref)}</span>
-      <span class="stamp stamp--${kind}">${esc(s.status || "Chưa rõ")}</span>
+      <span class="stamp stamp--${kind}" title="Hiệu lực của cả văn bản, theo dữ liệu nguồn">${esc(s.status || "Chưa rõ")}</span>
       ${score ? `<span class="score num">điểm ${Number(s.score).toLocaleString("vi-VN", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>` : ""}</div>
     <p class="source__title">${esc(s.title)}</p>
-    ${changes ? `<ul class="source__changes">${changes}</ul>` : ""}
+    ${changes ? `<p class="source__scope">Hiệu lực và các thay đổi là của cả văn bản, theo dữ liệu nguồn:</p><ul class="source__changes">${changes}</ul>` : ""}
     ${excerpt.label ? `<p class="source__label">${excerpt.label}</p>` : ""}
     <div class="source__text">${excerpt.html}</div>
     <button class="source__more" type="button" aria-expanded="false">Xem thêm trích đoạn</button>
@@ -267,6 +271,17 @@ function mismatches(sources, info) {
   return out;
 }
 
+// every receipt keeps the sources it was answered from; the side column shows one receipt's sources at a time
+const RESULTS = {};
+let shownNo = null, latestNo = null;
+function showSourcesOf(no) {
+  const r = RESULTS[no];
+  if (!r) return;
+  shownNo = no;
+  renderSources(r.sources, r.cited, r.info, r.answer, r.wrong);
+  $("#sources-count").textContent = `(${Object.keys(r.sources).length}) · phiếu ${pad(Number(no))}`;
+}
+
 function renderSources(sources, cited, info = {}, answer = "", wrong = {}) {
   const ids = Object.keys(sources);
   const rank = (id) => (cited.has(id) ? 0 : named(answer, sources[id]) ? 1 : 2);
@@ -286,10 +301,17 @@ function renderSources(sources, cited, info = {}, answer = "", wrong = {}) {
   bindCards(box);
 }
 
+// a citation in an older receipt brings back that receipt's sources before pointing at the card
+function ownSources(a) {
+  // citations in the process panel describe the newest answer
+  const no = a.closest(".receipt")?.dataset.no ?? latestNo;
+  if (no && no !== shownNo) showSourcesOf(no);
+}
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-cite]");
   if (!a) return;
   e.preventDefault();
+  ownSources(a);
   const card = $(`#src-${a.dataset.cite}`);
   if (!card) return;
   card.scrollIntoView({
@@ -302,6 +324,17 @@ document.addEventListener("click", (e) => {
   card.classList.add("is-flash");
   setTimeout(() => card.classList.remove("is-flash"), 1600);
 });
+
+// pointing at or focusing a citation marks its card, when that card belongs to the receipt shown beside it
+function linkCard(a) {
+  if (a) ownSources(a);
+  const card = a ? $(`#src-${a.dataset.cite}`) : null;
+  $$(".source.is-linked").forEach((c) => c !== card && c.classList.remove("is-linked"));
+  card?.classList.add("is-linked");
+}
+document.addEventListener("pointerover", (e) => linkCard(e.target.closest("[data-cite]")));
+document.addEventListener("focusin", (e) => linkCard(e.target.closest("[data-cite]")));
+document.addEventListener("focusout", () => linkCard(null));
 
 // ------------------------------------------------------------------ process stages
 const stageEl = (name) => $(`.stage[data-stage="${name}"]`);
@@ -355,19 +388,57 @@ let slipNo = 1;
 let thread = [];
 let busy = false;
 
-function receiptHead(no) {
+function receiptHead(no, replay) {
+  if (replay) {
+    const day = replay.recorded.split("-").reverse().join("/");
+    return `<div class="receipt__head"><span>Phiếu số <b class="num">${pad(no)}</b> · lượt ghi, phát lại</span><span>ghi ngày <span class="num">${day}</span></span></div>`;
+  }
   const now = new Date();
   const time = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   const date = now.toLocaleDateString("vi-VN");
   return `<div class="receipt__head"><span>Phiếu số <b class="num">${pad(no)}</b></span><span class="num">${time} · ${date}</span></div>`;
 }
 
-function setBusy(on) {
+// the events of a live answer, as the server streams them
+async function* streamEvents(res) {
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value;
+    let cut;
+    while ((cut = buffer.indexOf("\n\n")) >= 0) {
+      const chunk = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      const event = /^event: (.+)$/m.exec(chunk)?.[1];
+      const data = JSON.parse(/^data: (.*)$/m.exec(chunk)?.[1] || "null");
+      if (event) yield { event, data };
+    }
+  }
+}
+
+// the events of the recorded run, at the gaps they arrived with
+async function* replayEvents(rec) {
+  let prev = 0;
+  for (const e of rec.events) {
+    await wait(reduced.matches ? 0 : e.t - prev);
+    prev = e.t;
+    yield e;
+  }
+}
+
+function setBusy(on, replay = false) {
   busy = on;
-  askBtn.setAttribute("aria-busy", String(on));
+  askBtn.setAttribute("aria-busy", String(on && !replay));
   askBtn.disabled = on;
-  askBtn.querySelector("use").setAttribute("href", `${ICONS}#i-${on ? "loader-circle" : "send"}`);
-  askBtn.querySelector("span").textContent = on ? "Đang xử lý…" : "Gửi câu hỏi";
+  askBtn.querySelector("use").setAttribute("href", `${ICONS}#i-${on && !replay ? "loader-circle" : "send"}`);
+  askBtn.querySelector("span").textContent = on && !replay ? "Đang xử lý…" : "Gửi câu hỏi";
+  $("#new-btn").disabled = on;
+  const rb = $("#replay-btn");
+  rb.disabled = on;
+  rb.setAttribute("aria-busy", String(on && replay));
+  rb.querySelector("span").textContent = on && replay ? "Đang phát lại…" : "Xem lại một lượt đã ghi";
 }
 
 function showError(msg) {
@@ -377,7 +448,7 @@ function showError(msg) {
   box.setAttribute("aria-invalid", msg ? "true" : "false");
 }
 
-async function ask(question) {
+async function ask(question, replay = null) {
   if (busy) return;
   question = question.trim();
   if (!question) {
@@ -387,7 +458,7 @@ async function ask(question) {
   }
   showError("");
   $(".slip__foot").hidden = true;
-  setBusy(true);
+  setBusy(true, !!replay);
   resetProcess();
   const t0 = performance.now();
   const elapsed = () => performance.now() - t0;
@@ -397,18 +468,32 @@ async function ask(question) {
   $("#slip-no").textContent = pad(slipNo);
   const receipt = document.createElement("article");
   receipt.className = "receipt";
+  receipt.dataset.no = String(no);
+  if (replay) receipt.dataset.replay = "1";
   receipt.setAttribute("aria-busy", "true");
-  receipt.innerHTML = `${receiptHead(no)}<h3 class="receipt__q">${esc(question)}</h3>
+  receipt.innerHTML = `${receiptHead(no, replay)}<h3 class="receipt__q" tabindex="-1">${esc(question)}</h3>
     <div class="receipt__a"><p class="receipt__pending">${icon("loader-circle")}<span>Đang tiếp nhận câu hỏi…</span></p></div>`;
   $("#receipts").prepend(receipt);
-  if (matchMedia("(max-width: 1040px)").matches) receipt.scrollIntoView({ block: "start", behavior: "smooth" });
-  const pending = () => $(".receipt__pending span", receipt);
+  if (matchMedia("(max-width: 1040px)").matches) receipt.scrollIntoView({ block: "start", behavior: reduced.matches ? "auto" : "smooth" });
+  const label = $(".receipt__pending span", receipt);
+  const pending = () => ({
+    set textContent(t) {
+      label.textContent = replay ? `Phát lại: ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t;
+    },
+  });
+  $("#process-tag").hidden = !replay;
+  if (replay) {
+    pending().textContent = "Tiếp nhận câu hỏi…";
+    $(".receipt__q", receipt).focus({ preventScroll: true });
+  }
   let received = false;
   let searched = false;
   // a sleeping server takes about half a minute to start; say so instead of looking stuck
-  const coldStart = setTimeout(() => {
-    if (!received) pending().textContent = "Máy chủ đang khởi động, lần đầu mất khoảng 30 giây…";
-  }, COLD_START_MS);
+  const coldStart = replay
+    ? null
+    : setTimeout(() => {
+        if (!received) pending().textContent = "Máy chủ đang khởi động, lần đầu mất khoảng 30 giây…";
+      }, COLD_START_MS);
   const markReceived = () => {
     if (received) return;
     received = true;
@@ -420,67 +505,67 @@ async function ask(question) {
     );
   };
 
-  let res;
-  try {
-    res = await fetch(URLS.ask, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, history: thread.slice(-6) }),
-    });
-  } catch {
-    return fail(receipt, "Không kết nối được tới máy chủ. Kiểm tra mạng rồi gửi lại.");
-  }
-  if (res.status === 429) {
-    const body = await res.json().catch(() => ({}));
-    setStage("receive", "warn", elapsed());
-    return fail(receipt, body.message || "Bạn đã hỏi quá nhiều trong thời gian ngắn. Hãy thử lại sau.");
-  }
-  if (!res.ok || !res.body) {
-    return fail(receipt, "Máy chủ không xử lý được câu hỏi. Hãy thử lại sau ít phút.");
+  let events;
+  if (replay) {
+    events = replayEvents(replay);
+  } else {
+    let res;
+    try {
+      res = await fetch(URLS.ask, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, history: thread.slice(-6) }),
+      });
+    } catch {
+      return fail(receipt, "Không kết nối được tới máy chủ. Kiểm tra mạng rồi gửi lại.");
+    }
+    if (res.status === 429) {
+      const body = await res.json().catch(() => ({}));
+      setStage("receive", "warn", elapsed());
+      return fail(receipt, body.message || "Bạn đã hỏi quá nhiều trong thời gian ngắn. Hãy thử lại sau.");
+    }
+    if (!res.ok || !res.body) {
+      return fail(receipt, "Máy chủ không xử lý được câu hỏi. Hãy thử lại sau ít phút.");
+    }
+    events = streamEvents(res);
   }
 
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value;
-    let cut;
-    while ((cut = buffer.indexOf("\n\n")) >= 0) {
-      const chunk = buffer.slice(0, cut);
-      buffer = buffer.slice(cut + 2);
-      const event = /^event: (.+)$/m.exec(chunk)?.[1];
-      const data = JSON.parse(/^data: (.*)$/m.exec(chunk)?.[1] || "null");
-      if (event === "received") {
-        markReceived();
-        setStage("search", "active");
-        pending().textContent = "Agent đang chọn cách tra cứu…";
-      } else if (event === "step") {
-        markReceived();
-        if (data.type === "llm") {
-          if (data.tool_calls) {
-            addTime("search", data.ms);
-            pending().textContent = "Agent đang tra cứu văn bản…";
-          } else {
-            if (searched) setStage("search", "done");
-            setStage("answer", "active", data.ms);
-            pending().textContent = "Đang kiểm tra trích dẫn…";
-          }
-        } else if (data.type === "tool") {
-          const stage = data.name === "document_status" ? "validity" : "search";
-          if (stage === "validity") setStage("validity", "active");
-          else searched = true;
-          addTime(stage, data.ms);
-          logStage(stage, describeTool(data));
+  try {
+  for await (const { event, data } of events) {
+    if (event === "received") {
+      markReceived();
+      setStage("search", "active");
+      pending().textContent = "Agent đang chọn cách tra cứu…";
+    } else if (event === "step") {
+      markReceived();
+      if (data.type === "llm") {
+        if (data.tool_calls) {
+          addTime("search", data.ms);
+          pending().textContent = "Agent đang tra cứu văn bản…";
+        } else {
+          if (searched) setStage("search", "done");
+          setStage("answer", "active", data.ms);
+          pending().textContent = "Đang kiểm tra trích dẫn…";
         }
-      } else if (event === "result") {
-        finish(receipt, question, data, elapsed());
-      } else if (event === "error") {
-        fail(receipt, data.message);
+      } else if (data.type === "tool") {
+        const stage = data.name === "document_status" ? "validity" : "search";
+        if (stage === "validity") setStage("validity", "active");
+        else searched = true;
+        addTime(stage, data.ms);
+        logStage(stage, describeTool(data));
       }
+    } else if (event === "result") {
+      finish(receipt, question, data, replay ? data.latency_ms : elapsed());
+    } else if (event === "error") {
+      fail(receipt, data.message);
     }
   }
+  } catch {
+    return fail(receipt, "Kết nối với máy chủ bị gián đoạn hoặc dữ liệu trả về không đọc được. Hãy gửi lại câu hỏi.");
+  }
+  if (receipt.hasAttribute("aria-busy")) return fail(receipt, "Máy chủ ngắt kết nối trước khi trả lời. Hãy gửi lại câu hỏi.");
   setBusy(false);
+  return !receipt.classList.contains("receipt--error");
 }
 
 function finish(receipt, question, r, ms) {
@@ -500,7 +585,7 @@ function finish(receipt, question, r, ms) {
     Object.entries(counts).forEach(([status, n]) =>
       logStage(
         "validity",
-        `<span class="verb verb--plain">${esc(status)}</span><span class="what"><span class="num">${n}</span> Điều</span><span></span>`,
+        `<span class="verb verb--plain">${esc(status)}</span><span class="what"><span class="num">${n}</span> Điều thuộc văn bản có trạng thái này</span><span></span>`,
       ),
     );
     if (changed)
@@ -508,7 +593,13 @@ function finish(receipt, question, r, ms) {
         "validity",
         `<span class="verb warn">Đã thay đổi</span><span class="what"><span class="num">${changed}</span> Điều thuộc văn bản đã được sửa đổi, thay thế hoặc bãi bỏ một phần</span><span></span>`,
       );
-    setStage("validity", Object.keys(counts).length ? "done" : "skipped");
+    const checked = $(".stage__log", stageEl("validity")).children.length > Object.keys(counts).length + (changed ? 1 : 0);
+    if (Object.keys(counts).length && !checked)
+      logStage(
+        "validity",
+        '<span class="verb verb--plain">Nguồn</span><span class="what">Tóm tắt từ trạng thái hiệu lực đi kèm kết quả tra cứu; lượt này agent không gọi công cụ kiểm tra hiệu lực riêng</span><span></span>',
+      );
+    setStage("validity", !Object.keys(counts).length ? "skipped" : checked ? "done" : "summary");
     const cited = r.citations?.cited || [];
     const warn = r.flags.length > 0 || Object.keys(wrong).length > 0;
     logStage(
@@ -532,22 +623,44 @@ function finish(receipt, question, r, ms) {
     );
   }
   receipt.removeAttribute("aria-busy");
-  $(".receipt__a", receipt).innerHTML = renderAnswer(r.answer || "Không có câu trả lời.");
+  const body = $(".receipt__a", receipt);
+  body.innerHTML = renderAnswer(r.answer || "Không có câu trả lời.");
+  const disclaimer = $(".disclaimer", body);
+  const grounds = (r.citations?.cited || []).filter((id) => r.sources[id]);
+  if (grounds.length)
+    receipt.insertAdjacentHTML(
+      "beforeend",
+      `<div class="receipt__grounds"><h4 class="grounds__title">Căn cứ đã dẫn</h4><ul class="grounds">${grounds
+        .map((id) => {
+          const s = r.sources[id];
+          const n = new Set((s.changes || []).map((c) => c.number || c.document)).size;
+          // the status in the data is the containing document's, not the article's: say so on the receipt
+          return `<li><a class="cite num" href="#src-${esc(id)}" data-cite="${esc(id)}">${esc(id)}</a><span class="grounds__ref">${esc(s.ref)}<small>Trạng thái hiệu lực ghi kèm là của cả văn bản${n ? `; ${n} văn bản khác đã sửa đổi, thay thế hoặc bãi bỏ một phần văn bản này` : ""}</small></span><span class="stamp stamp--${STATUS[s.status] || "pending"}" title="Hiệu lực của cả văn bản, theo dữ liệu nguồn">${esc(s.status || "Chưa rõ")}</span></li>`;
+        })
+        .join("")}</ul></div>`,
+    );
   if (flags.length)
     receipt.insertAdjacentHTML(
       "beforeend",
       `<div class="receipt__flags" role="note">${flags.map(esc).join("<br>")}</div>`,
     );
+  if (disclaimer) {
+    disclaimer.classList.add("receipt__foot");
+    receipt.append(disclaimer);
+  }
 
   const m = $("#metrics");
   m.hidden = false;
   $('[data-metric="latency"]', m).textContent = seconds(r.latency_ms);
+  $("#latency-label").textContent = "Xử lý trên máy chủ";
   $('[data-metric="calls"]', m).textContent = nf.format(r.usage.llm_calls || 0);
   $('[data-metric="tokens"]', m).textContent =
     `${nf.format(r.usage.prompt_tokens || 0)} / ${nf.format(r.usage.completion_tokens || 0)}`;
 
-  renderSources(r.sources, new Set(r.citations?.cited || []), info, r.answer || "", wrong);
-  thread.push({ role: "user", content: question }, { role: "assistant", content: r.answer || "" });
+  latestNo = receipt.dataset.no;
+  RESULTS[receipt.dataset.no] = { sources: r.sources, cited: new Set(r.citations?.cited || []), info, answer: r.answer || "", wrong };
+  showSourcesOf(receipt.dataset.no);
+  if (!receipt.dataset.replay) thread.push({ role: "user", content: question }, { role: "assistant", content: r.answer || "" });
   $("#new-btn").hidden = false;
 }
 
@@ -557,13 +670,15 @@ function fail(receipt, message) {
   $(".receipt__a", receipt).innerHTML = `<p>${esc(message)}</p>`;
   for (const el of $$(".stage")) if (el.dataset.state === "active") el.dataset.state = "warn";
   setBusy(false);
+  $(".slip__foot").hidden = false;
+  return false;
 }
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   const q = box.value;
-  ask(q).then(() => {
-    if (!$("#question-error").textContent) box.value = "";
+  ask(q).then((ok) => {
+    if (ok) box.value = "";
   });
 });
 box.addEventListener("keydown", (e) => {
@@ -581,8 +696,22 @@ $("#samples").addEventListener("click", (e) => {
   box.value = b.dataset.sample;
   form.requestSubmit();
 });
+let REPLAY = null;
+$("#replay-btn").addEventListener("click", async () => {
+  if (busy) return;
+  try {
+    REPLAY ||= await (await fetch(REPLAY_URL)).json();
+  } catch {
+    showError("Không tải được lượt ghi. Hãy tải lại trang.");
+    return;
+  }
+  ask(REPLAY.question, REPLAY);
+});
 $("#new-btn").addEventListener("click", () => {
   thread = [];
+  for (const k of Object.keys(RESULTS)) delete RESULTS[k];
+  shownNo = latestNo = null;
+  $("#process-tag").hidden = true;
   $("#receipts").innerHTML = "";
   resetProcess();
   delete $("#process").dataset.run;
