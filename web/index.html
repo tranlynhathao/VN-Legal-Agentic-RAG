@@ -138,6 +138,16 @@
                   <span class="hint"><kbd>Enter</kbd> để gửi, <kbd>Shift</kbd> + <kbd>Enter</kbd> để xuống dòng</span>
                   <button class="btn btn--quiet" type="button" id="new-btn" hidden>Lập phiếu mới</button>
                 </div>
+                <div class="replay">
+                  <button class="btn btn--quiet" type="button" id="replay-btn" aria-describedby="replay-help">
+                    <svg aria-hidden="true"><use href="/static/icons.svg#i-play" /></svg>
+                    <span>Xem lại một lượt đã ghi</span>
+                  </button>
+                  <p class="replay__help" id="replay-help">
+                    Không gọi máy chủ: phát lại đúng các bước, thời gian và câu trả lời của một lượt thật ghi ngày
+                    <span class="num">22/12/2026</span>, bỏ qua lúc chờ máy chủ khởi động.
+                  </p>
+                </div>
               </div>
               <div class="slip__foot">
                 <h3 class="samples__title" id="samples-title">
@@ -152,7 +162,9 @@
 
           <aside class="desk__side" aria-label="Tiến trình xử lý và căn cứ pháp lý">
             <section class="panel" aria-labelledby="process-title">
-              <h2 class="panel__title" id="process-title">Tiến trình xử lý</h2>
+              <h2 class="panel__title" id="process-title">
+                Tiến trình xử lý <span class="panel__tag" id="process-tag" hidden>phát lại lượt ghi</span>
+              </h2>
               <ol class="process" id="process">
                 <li class="stage" data-stage="receive" data-state="idle">
                   <span class="stage__mark" aria-hidden="true"></span>
@@ -197,7 +209,7 @@
               </ol>
               <dl class="metrics" id="metrics" hidden>
                 <div>
-                  <dt>Thời gian</dt>
+                  <dt id="latency-label">Thời gian</dt>
                   <dd class="num" data-metric="latency"></dd>
                 </div>
                 <div>

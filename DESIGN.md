@@ -13,6 +13,7 @@ colors:
   neutral-quiet: "#5B6577"
   rule: "#D6DDE7"
   rule-strong: "#A9B5C5"
+  field-edge: "#7A879A"
   stamp-red: "#B42318"
   stamp-grey: "#596273"
   error: "#B42318"
