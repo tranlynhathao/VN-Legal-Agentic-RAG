@@ -1,5 +1,5 @@
 from vnlaw.corpus import chunk_article, parse_articles, short_name
-from vnlaw.guard import check_citations, check_input, scan_retrieved, wrap_untrusted
+from vnlaw.guard import check_citations, check_input, normalize_citations, scan_retrieved, wrap_untrusted
 from vnlaw.retrieval import fold, rrf, tokenize
 
 MARKED = """<html><body>
@@ -90,6 +90,16 @@ def test_citations():
     rep = check_citations("Thử việc tối đa 60 ngày [S1]. Có thể ít hơn [S3].", {"S1", "S2"})
     assert rep.cited == ["S1", "S3"] and rep.unknown == ["S3"] and not rep.ok
     assert check_citations("Đúng [S2].", {"S2"}).ok
+
+
+def test_ids_that_share_a_bracket_with_the_article_still_count():
+    text = "Ít nhất 300%. [S1: khoản 1 Điều 98 Bộ luật Lao động 2019; S4: khoản 1 Điều 55]"
+    fixed = normalize_citations(text)
+    assert fixed == "Ít nhất 300%. ([S1] khoản 1 Điều 98 Bộ luật Lao động 2019; [S4] khoản 1 Điều 55)"
+    assert check_citations(fixed, {"S1", "S4"}).cited == ["S1", "S4"]
+    assert normalize_citations("Có. [S2, Điều 113 khoản 1]") == "Có. ([S2] Điều 113 khoản 1)"
+    assert normalize_citations("Có. [S1, S3]") == "Có. [S1][S3]"
+    assert normalize_citations("Có [S1][S2], [Điều 21][S3]") == "Có [S1][S2], [Điều 21][S3]"
 
 
 def test_relations_are_read_from_both_ends():
