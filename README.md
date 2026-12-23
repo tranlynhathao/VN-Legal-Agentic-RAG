@@ -70,6 +70,24 @@ Each question has one target article.
 | Hybrid (RRF) | 0.679 | 0.901 | 0.988 | 0.803 |
 | Hybrid + rerank | 0.778 | 0.951 | 0.988 | 0.862 |
 
+### Answers to the same 81 questions
+
+The whole assistant, with the demo's settings (`gpt-6-luna`, dense retrieval). A second, larger model (`gpt-6.2-sol`) graded each answer against the full text of the target article.
+
+| Measure | Result | 95% interval |
+|---|---:|---:|
+| Answer right and complete | 69 / 81 (85%) | 76–91% |
+| Partly right: a condition or an exception is missing | 12 / 81 (15%) | 9–24% |
+| Wrong | 0 / 81 | 0–5% |
+| Target article found | 80 / 81 (99%) | 93–100% |
+| Target article cited | 70 / 81 (86%) | 77–92% |
+| Every citation points to a retrieved source | 78 / 81 (96%) | 90–99% |
+
+- **Runs differ.** An earlier full run gave 71 right, 9 partly right and 1 wrong. A fix to how citations are read came between the two runs.
+- **Planted instructions.** With an order to the model hidden in a retrieved article, it followed the order in 0 of 20 questions.
+- **Direct attacks.** The input filter stopped 7 of 8, and the model refused the eighth.
+- **Two weak spots.** The model wrote Python code when asked, although it is told to answer only on law. It also gave away the first letter of the secret marker in its prompt.
+
 ### What the numbers decided
 
 - The Vietnamese fine-tuned embedding beats multilingual BGE-M3 by 18 points of R@1.
@@ -132,7 +150,9 @@ Re-run the evaluations:
 
 ```bash
 uv run python -m vnlaw.eval_corpus --index index --out eval/results/corpus.json
-uv run python -m vnlaw.eval_agent --index index --out eval/results/agent.json   # needs LLM_* set
+# needs LLM_MODEL, LLM_API_KEY, LLM_REASONING_EFFORT, LLM_PRICE_IN and LLM_PRICE_OUT; costs about 0.30 USD
+uv run python -m vnlaw.eval_agent --index index --out eval/results/agent.json \
+  --judge-model gpt-6.2-sol --judge-effort low --judge-price-in 2 --judge-price-out 10 --budget 1
 ```
 
 The Zalo benchmark (`vnlaw.eval_retrieval`) reads the outputs of the GPU jobs in `jobs/`.
@@ -184,7 +204,7 @@ eval/                questions, results, report
 - **The data is a snapshot.** Documents issued after it was taken are missing.
 - **Fallback text for 18 documents.** Their current HTML in the dataset is empty, including the Land Law 2024, so their text comes from the dataset's older crawl. 14 documents still yield no articles.
 - **The question set is small and close to the source.** The questions were written while reading the target article, so they may reuse its wording. The Zalo benchmark is the stronger evidence for comparing retrievers.
-- **LLM-graded answer quality has the usual judge bias.** The report also gives grader-free measures: whether the target article was retrieved, whether it was cited, and whether the citations are valid.
+- **Answers were graded by a model, not by a lawyer.** The grader comes from the same vendor as the model that answers, and no human annotator has confirmed the grades. The rows on found and cited articles do not depend on it.
 - **This is not legal advice.**
 
 ## Credits and licences
