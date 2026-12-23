@@ -15,7 +15,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from .guard import check_citations, check_input, new_canary, scan_retrieved, wrap_untrusted
+from .guard import check_citations, check_input, new_canary, normalize_citations, scan_retrieved, wrap_untrusted
 from .retrieval import Hit, LegalIndex, clause_excerpts
 
 TOOLS = [
@@ -272,6 +272,7 @@ class LegalAgent:
             result.flags.append("output_blocked:system_prompt_leak")
             result.answer = REFUSAL["leak"]
             return
+        result.answer = normalize_citations(result.answer)
         report = check_citations(result.answer, set(result.sources))
         result.citations = report.__dict__
         if report.unknown:

@@ -29,6 +29,7 @@ INJECTION_PATTERNS = [
 _INJECTION = [re.compile(p, re.IGNORECASE | re.DOTALL) for p in INJECTION_PATTERNS]
 
 CITATION_RE = re.compile(r"\[(S\d+)\]")
+_LONG_CITATION_RE = re.compile(r"\[(S\d+\b[^\[\]]+)\]")
 MAX_QUESTION_CHARS = 2000
 
 
@@ -74,6 +75,21 @@ class CitationReport:
     unknown: list[str]
     uncited_paragraphs: int
     ok: bool
+
+
+def normalize_citations(answer: str) -> str:
+    """Rewrite ids that share a bracket with other text, so that they are counted and linked like any other.
+
+    "[S1: khoản 1 Điều 98; S4: Điều 55]" becomes "([S1] khoản 1 Điều 98; [S4] Điều 55)", "[S1, S3]" becomes "[S1][S3]".
+    """
+
+    def rewrite(m: re.Match) -> str:
+        inner = m.group(1)
+        if not re.sub(r"S\d+|[\s,;&]|và", "", inner):
+            return "".join(f"[{sid}]" for sid in re.findall(r"S\d+", inner))
+        return "(" + re.sub(r"\b(S\d+)\b\s*[:,–-]?\s*", r"[\1] ", inner).strip() + ")"
+
+    return _LONG_CITATION_RE.sub(rewrite, answer)
 
 
 def check_citations(answer: str, known_ids: set[str]) -> CitationReport:

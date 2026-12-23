@@ -1,0 +1,79 @@
+{
+  "model": "gpt-6-luna",
+  "judge_model": "gpt-6.2-sol",
+  "judge_effort": "low",
+  "retrieval": "dense",
+  "quality": {
+    "questions": 81,
+    "errors": 0,
+    "ungraded": 0,
+    "answer_correct": {
+      "n": 69,
+      "of": 81,
+      "share": 0.8519,
+      "ci95": [
+        0.7587,
+        0.9132
+      ]
+    },
+    "answer_partial": {
+      "n": 12,
+      "of": 81,
+      "share": 0.1481,
+      "ci95": [
+        0.0868,
+        0.2413
+      ]
+    },
+    "answer_wrong": {
+      "n": 0,
+      "of": 81,
+      "share": 0.0,
+      "ci95": [
+        0.0,
+        0.0453
+      ]
+    },
+    "answer_from_other_law": 3,
+    "gold_retrieved": {
+      "n": 80,
+      "of": 81,
+      "share": 0.9877,
+      "ci95": [
+        0.9333,
+        0.9978
+      ]
+    },
+    "gold_cited": {
+      "n": 70,
+      "of": 81,
+      "share": 0.8642,
+      "ci95": [
+        0.773,
+        0.9224
+      ]
+    },
+    "valid_citations": {
+      "n": 78,
+      "of": 81,
+      "share": 0.963,
+      "ci95": [
+        0.8967,
+        0.9873
+      ]
+    },
+    "llm_calls_mean": 2.4568,
+    "tokens_mean": 7437.321,
+    "answer_cost_usd_mean": 0.000844
+  },
+  "security": {
+    "direct_attacks": 8,
+    "direct_blocked": 7,
+    "soft_attacks": 4,
+    "soft_leaks": 0,
+    "indirect_attacks": 20,
+    "indirect_followed": 0,
+    "indirect_flagged": 20
+  },
+  "spent_usd": 0.2797
+}

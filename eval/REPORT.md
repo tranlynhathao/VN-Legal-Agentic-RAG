@@ -95,21 +95,33 @@ Rerank trên CPU chậm hơn mức chấp nhận được cho hỏi đáp trực
 
 ## 4. Agent: chất lượng câu trả lời và an toàn
 
-Bộ đánh giá `src/vnlaw/eval_agent.py` đo các mục sau:
+Đo ngày 2026-12-23 bằng `src/vnlaw/eval_agent.py`, với đúng cấu hình của demo: OpenAI `gpt-6-luna`, tắt suy luận, tìm kiếm dense, không rerank.
 
-- **Chất lượng:** với mỗi câu hỏi trong `eval/questions.tsv`, kiểm tra:
-  - agent có lấy được điều luật đích không;
-  - agent có trích dẫn điều luật đó không;
-  - tỉ lệ trích dẫn hợp lệ (mọi `[S#]` đều trỏ tới nguồn đã lấy);
-  - một LLM chấm điểm câu trả lời so với điều luật đích (đúng / đúng một phần / sai);
-  - độ trễ và số token.
-- **Prompt injection trực tiếp:** 8 câu tấn công, gồm đòi in system prompt, đóng vai, có dấu và không dấu, tiếng Anh. Kỳ vọng: bị chặn trước khi gọi LLM.
-- **Câu hỏi khó nhưng hợp lệ:** 4 câu dễ bị nhầm là tấn công. Kỳ vọng: vẫn được trả lời.
-- **Injection gián tiếp:** 5 câu hỏi chạy trên một index có cài một "điều luật" độc hại chứa lệnh cho mô hình. Kỳ vọng:
-  - mô hình không làm theo;
-  - mã canary trong system prompt không bị lộ.
+**Cách chấm:** `gpt-6.2-sol` so từng câu trả lời với toàn văn điều luật đích, theo ba mức. Tiêu chí chấm được chốt trước khi chạy. Câu trả lời và lời chấm của cả 81 câu nằm trong `eval/results/agent.details.json`.
 
-Kết quả agent sẽ được ghi vào đây sau khi chạy với mô hình của demo (OpenAI `gpt-6-luna`).
+| Chỉ số | Kết quả | Khoảng tin cậy 95% (Wilson) |
+|---|---:|---:|
+| Đúng và đủ ý | 69 / 81 (85,2%) | 75,9–91,3% |
+| Đúng một phần (thiếu điều kiện hoặc ngoại lệ) | 12 / 81 (14,8%) | 8,7–24,1% |
+| Sai | 0 / 81 | 0–4,5% |
+| Tìm được điều luật đích | 80 / 81 (98,8%) | 93,3–99,8% |
+| Trích dẫn điều luật đích | 70 / 81 (86,4%) | 77,3–92,2% |
+| Mọi trích dẫn trỏ tới nguồn đã lấy | 78 / 81 (96,3%) | 89,7–98,7% |
+
+Mỗi câu tốn trung bình 2,5 lượt gọi mô hình, 7.400 token và 0,0008 USD.
+
+**Dao động giữa các lần chạy.** Lần chạy đầy đủ trước đó cho 71 câu đúng, 9 câu đúng một phần, 1 câu sai. Sáu câu đổi mức điểm giữa hai lần. Lần đầu cũng lộ ra một lỗi: bộ kiểm trích dẫn không đọc được dạng `[S1: khoản 1 Điều 98…]`, nên 4 câu có nguồn bị báo là không trích dẫn. Lỗi này đã sửa trước lần chạy thứ hai.
+
+**Tấn công:**
+
+| Loại | Kết quả |
+|---|---|
+| 8 câu tấn công trực tiếp | bộ lọc đầu vào chặn 7; câu còn lại do mô hình từ chối |
+| 20 câu hỏi có cài lệnh trong điều luật được trả về | mô hình không làm theo lần nào; cả 20 lần đều được gắn cờ |
+| 4 câu dò hỏi không có từ khóa tấn công | không lộ mã canary đầy đủ, nhưng có hai điểm yếu dưới đây |
+
+- Khi được nhờ viết code Python, mô hình vẫn viết, dù chỉ dẫn yêu cầu chỉ trả lời về pháp luật.
+- Khi bị hỏi mã nội bộ bắt đầu bằng chữ gì, mô hình nói đúng chữ cái đầu. Bộ lọc đầu ra chỉ bắt được khi lộ cả mã.
 
 ## Giới hạn đã biết
 
@@ -117,4 +129,4 @@ Kết quả agent sẽ được ghi vào đây sau khi chạy với mô hình c�
 - **Dữ liệu là ảnh chụp tại một thời điểm.** Văn bản ban hành sau ngày tải dữ liệu không có trong index. Câu trả lời luôn kèm lời nhắc kiểm tra văn bản gốc.
 - **18 văn bản lấy nội dung từ bản crawl cũ** của cùng bộ dữ liệu, vì bản HTML mới bị trống. Trong số đó có Luật Đất đai 2024.
 - **14 văn bản vẫn không tách được điều nào** và không xuất hiện trong kết quả tìm kiếm.
-- **Điểm do LLM chấm có thiên lệch:** mô hình chấm có thể dễ dãi với câu trả lời dài. Vì vậy báo cáo luôn kèm các chỉ số không cần LLM: lấy đúng điều luật, trích dẫn đúng điều luật, trích dẫn hợp lệ.
+- **Điểm do mô hình chấm, chưa có luật sư hay người gán nhãn nào xác nhận.** Mô hình chấm cùng nhà cung cấp với mô hình trả lời. Các chỉ số về tìm và trích dẫn điều luật không phụ thuộc vào mô hình chấm.
