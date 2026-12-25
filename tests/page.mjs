@@ -31,61 +31,86 @@ async function open(options = {}, answer = () => ({ json: {} })) {
     return route.fulfill({ headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, ...answer(path, route.request()) });
   });
   await page.goto(home);
-  await page.waitForFunction(() => document.querySelectorAll("#years span").length > 3 && document.querySelector("#samples button"));
+  await page.waitForFunction(() => document.querySelector("#samples button") && document.querySelector(".receipt:not([aria-busy]) .cite"));
   return { page, outside, errors, close: () => context.close() };
 }
 const spoken = (events) => events.map((e) => `event: ${e.event}\ndata: ${JSON.stringify(e.data)}\n\n`).join("");
 const stream = (path) => (path.endsWith("/ask") ? { contentType: "text/event-stream", body: spoken(replay.events) } : { json: {} });
-/** Colour of the mosaic at the middle of a document's piece, found by hovering over the wall. */
-const pixel = (page, x, y) =>
-  page.$eval("#mosaic", (c, [x, y]) => [...c.getContext("2d").getImageData((x * c.width) / c.clientWidth, (y * c.height) / c.clientHeight, 1, 1).data], [x, y]);
-
 const tests = {
-  async "opening the page lays the whole corpus without calling the server"() {
-    const { page, outside, errors, close } = await open();
-    const box = await page.locator("#mosaic").boundingBox();
-    assert.ok(box.y + box.height < 900, "the years fit in the first screen");
-    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height - 12);
-    assert.match(await page.locator("#tag").innerText(), /2025[\s\S]*Điều/);
-    assert.deepEqual([outside, errors], [[], []]);
-    await close();
+  async "a finished answer is there at once, in one screen, without calling the server"() {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 2560, height: 1355 }]) {
+      const { page, outside, errors, close } = await open({ viewport });
+      const look = await page.evaluate(() => {
+        const seen = [...document.querySelectorAll("body *")].filter((e) => e.offsetParent && !e.children.length && e.textContent.trim());
+        const floor = document.querySelector(".foot").getBoundingClientRect().top;
+        return {
+          sizes: [...new Set(seen.map((e) => parseFloat(getComputedStyle(e).fontSize)))],
+          scrolls: document.documentElement.scrollHeight - innerHeight,
+          below: [".receipt__a", ".receipt__grounds", "#metrics", "#sources .source__text mark"].filter((q) => !(document.querySelector(q)?.getBoundingClientRect().bottom <= floor)),
+        };
+      });
+      assert.ok(Math.max(...look.sizes) <= 20 && look.sizes.length <= 5, `type sizes ${look.sizes}`);
+      assert.deepEqual([look.scrolls, look.below], [0, []], "question, answer, steps and the cited line are seen together");
+      assert.match(await page.locator(".receipt__head").innerText(), /Lượt đã ghi ngày 22\/12\/2026/);
+      assert.deepEqual([outside, errors], [[], []]);
+      await close();
+    }
   },
-  async "an answer lights its document and ties it to the cited article"() {
+  async "an answer stands beside its article, with the line it rests on marked"() {
     const { page, outside, errors, close } = await open({}, stream);
     await page.fill("#question", replay.question);
     await page.click("#ask-btn");
-    await page.waitForSelector(".receipt__a .cite");
+    await page.waitForSelector(".receipt:not([data-replay]):not([aria-busy]) .cite");
     assert.ok(outside.some((p) => p.endsWith("/ask")));
     assert.equal(await page.locator("#sources > .source").count(), 1);
     assert.equal(await page.locator("#sources details .source").count(), 4);
-    const paths = page.locator('#threads path[data-thread="S1"]');
-    assert.equal(await paths.count(), 3);
-    const [, x, y] = /^M([\d.]+) ([\d.]+)V/.exec(await paths.first().getAttribute("d")).map(Number);
-    const at = await page.$eval("#mosaic", (c) => { const b = c.getBoundingClientRect(); return [b.left, b.top + scrollY]; });
-    assert.deepEqual(await pixel(page, x - at[0], y - at[1]), [255, 255, 255, 255]);
+    assert.equal(await page.locator("#sources > .source mark").count(), 1);
+    assert.match(await page.locator("#sources > .source mark").innerText(), /^2\. Không quá 60 ngày/);
     await page.hover(".receipt__a .cite");
-    assert.equal(await page.locator("#threads path.is-on").count(), 3);
+    assert.equal(await page.locator("#src-S1.is-linked").count(), 1);
     await page.click("#new-btn");
-    assert.equal(await page.locator("#threads path").count(), 0);
-    assert.ok(await page.locator("#reading").isHidden());
+    assert.equal(await page.locator(".receipt, .source").count(), 0);
     assert.deepEqual(errors, []);
     await close();
   },
-  async "a click on a piece looks inside that document"() {
+  async "the recorded run can be watched step by step"() {
+    const { page, outside, errors, close } = await open();
+    await page.click("#replay-btn");
+    await page.waitForSelector(".receipt[data-replay]:not([aria-busy]) .cite");
+    assert.equal(await page.locator(".receipt").count(), 1);
+    assert.equal(await page.locator('.stage[data-state="done"], .stage[data-state="summary"]').count(), 4);
+    assert.deepEqual([outside, errors], [[], []]);
+    await close();
+  },
+  async "a click on a block looks inside that document, and what is found is lit"() {
     let asked = null;
+    const found = Object.values(replay.events.at(-1).data.sources);
     const { page, errors, close } = await open({}, (path, request) => {
       if (path.endsWith("/search")) asked = new URL(request.url()).searchParams.get("document");
-      return { json: { results: [], timing: {}, documents: [] } };
+      return { json: { results: found.map((s) => ({ ...s, score: 0.5 })), timing: {}, documents: [] } };
     });
+    await page.click("#tab-tra-cuu");
+    await page.waitForFunction(() => document.querySelectorAll("#years span").length > 3);
     const box = await page.locator("#mosaic").boundingBox();
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height - 12);
+    assert.match(await page.locator("#tag").innerText(), /2025[\s\S]*Điều/);
     await page.mouse.click(box.x + box.width * 0.9, box.y + box.height - 12);
     const name = await page.inputValue("#doc");
     assert.match(name, /2025/);
-    assert.ok(await page.locator("#ask-form").isHidden());
+    const red = () => page.$eval("#mosaic", (c) => {
+      const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) n += d[i] === 155 && d[i + 1] === 28 && d[i + 2] === 28;
+      return n;
+    });
+    assert.equal(await red(), 0);
     await page.fill("#q", "xử phạt");
     await page.click("#search-btn");
-    await page.waitForFunction(() => document.querySelector("#search-results").textContent.trim());
+    await page.waitForSelector("#search-results .source");
     assert.equal(asked, name);
+    assert.equal(await page.locator("#search-results .source").count(), found.length);
+    await page.waitForTimeout(100);
+    assert.ok((await red()) > 50, "the documents found are lit");
     assert.deepEqual(errors, []);
     await close();
   },

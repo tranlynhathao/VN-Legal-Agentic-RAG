@@ -9,9 +9,9 @@ An assistant that answers questions about Vietnamese law from the text of the la
 · **MCP endpoint:** `https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/mcp/`
 · **Index:** [huggingface.co/datasets/nhathao-tran/VN-Legal-Index](https://huggingface.co/datasets/nhathao-tran/VN-Legal-Index)
 
-![The demo answering a question about the longest probation period. All 3,132 documents stand as a mosaic, one column per year and one piece per document; the piece of the 2019 Labour Code is lit, and a line runs from it to its Article 25, marked S1, and on to the citation S1 in the answer](docs/img/demo.png)
+![The demo with a question about the longest probation period. On the left, the question box and sample questions; in the middle, the answer "60 days" with its citation S1 and the four steps that led to it; on the right, the full text of Article 25 of the 2019 Labour Code with the clause that says 60 days marked, and the later laws that changed the code](docs/img/demo.png)
 
-Every piece of the mosaic is one document, its area the number of its articles. The documents a search finds light up while the agent works; pointing at a piece names it and draws arcs to the later documents that changed it, and a click searches inside it.
+The answer always stands beside the article it cites, and the line it rests on is marked. In the lookup tab all 3,132 documents are drawn by year, one block per document with its area the number of its articles: the documents a search finds are lit, pointing at a block names it and draws arcs to the later documents that changed it, and a click searches inside it.
 
 The interface is in Vietnamese. Try *"Thời gian thử việc tối đa là bao lâu?"* (What is the longest allowed probation period?).
 
@@ -190,7 +190,7 @@ src/vnlaw/
   webpage.py         the demo page and its markdown tabs, shared by the server and the static build
   eval_*.py          Zalo benchmark, corpus question set, agent + injection suite
 app.py               FastAPI demo: questions streamed as server-sent events, article lookup, MCP at /mcp/
-web/                 the demo page (HTML, CSS, JS, self-hosted fonts); wall.json holds the mosaic, from deploy/export_wall.py
+web/                 the demo page (HTML, CSS, JS, self-hosted fonts); wall.json holds the picture of the corpus, from deploy/export_wall.py
 deploy/              modal_app.py: the API on Modal (it serves the page too); build_static.py: the page for GitHub Pages
 jobs/                Kaggle GPU jobs: embeddings and reranker scoring
 eval/                questions, results, report
