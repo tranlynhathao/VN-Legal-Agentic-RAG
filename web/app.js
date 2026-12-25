@@ -1,4 +1,5 @@
-// Trợ lý pháp luật Việt Nam: page behaviour. No framework; the agent's steps arrive as server-sent events.
+// Hỏi luật: page behaviour. No framework; the agent's steps arrive as server-sent events.
+import { createMosaic } from "./mosaic.js";
 
 // On the server the API shares the page's origin. The static copy on GitHub Pages names the API's origin in
 // <html data-api>, loads its fixed content from files next to the page, and wakes the server only on demand.
@@ -21,8 +22,6 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const ICONS = new URL("./icons.svg", import.meta.url).pathname + new URL(import.meta.url).search;
-const icon = (name) => `<svg aria-hidden="true"><use href="${ICONS}#i-${name}"/></svg>`;
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -31,7 +30,6 @@ const esc = (s) =>
 const nf = new Intl.NumberFormat("vi-VN");
 const seconds = (ms) =>
   `${(ms / 1000).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} giây`;
-const pad = (n) => String(n).padStart(4, "0");
 
 const STATUS = {
   "Còn hiệu lực": "ok",
@@ -61,6 +59,11 @@ function showTab(id, focus = false) {
     $(`#view-${t}`).hidden = !on;
     if (on && focus) tab.focus();
   }
+  $("#ask-form").hidden = id !== "hoi-dap";
+  $("#search-form").hidden = id !== "tra-cuu";
+  $("#cover").classList.toggle("is-low", id !== "hoi-dap" && id !== "tra-cuu");
+  wall?.light(id === "hoi-dap" ? litBy.ask : id === "tra-cuu" ? litBy.search : []);
+  drawThreads();
   if (id === "danh-gia" && !loaded.has(id)) loadDoc(URLS.report, "#report", id);
   if (id === "kien-truc" && !loaded.has(id)) loadDoc(URLS.architecture, "#architecture", id);
 }
@@ -96,6 +99,93 @@ $$('[role="tab"]').forEach((tab, i, all) => {
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 
 // ------------------------------------------------------------------ meta
+// ------------------------------------------------------------------ the mosaic of all documents
+let wall = null;
+const litBy = { ask: [], search: [] };
+const threads = $("#threads"), tag = $("#tag");
+async function loadWall() {
+  let data;
+  try {
+    data = await (await fetch(new URL("./wall.json", import.meta.url))).json();
+  } catch {
+    return; // the page works without its picture
+  }
+  const canvas = $("#mosaic"), words = Object.keys(STATUS);
+  let touched = -1;
+  canvas.addEventListener("laid", (e) => {
+    const columns = [...e.detail].reverse();
+    let last = Infinity;
+    const marked = columns.filter((c, k) => {
+      const x = c.x + c.w / 2;
+      if (last - x < 46 || (c.year % 5 && k < columns.length - 1)) return false;
+      last = x;
+      return true;
+    });
+    $("#years").innerHTML = marked.map((c) => `<span style="left:${(c.x + c.w / 2).toFixed(1)}px">${c.year}</span>`).join("");
+    drawThreads();
+  });
+  wall = createMosaic(canvas, data, {
+    height: (w) => (w < 700 ? w * 0.72 : Math.min(470, w * 0.34)),
+    onHover(i, at) {
+      tag.hidden = i < 0;
+      if (i < 0) return;
+      const later = (data.changed_by[i] ?? []).length;
+      const facts = [data.day[i].split("-").reverse().join("/"), `${nf.format(data.articles[i])} Điều`, words[data.status[i]]];
+      if (later) facts.push(`${later} văn bản sau đã sửa đổi, thay thế hoặc bãi bỏ một phần`);
+      const same = data.title[i].replace(" số ", " ").toLowerCase() === data.name[i].toLowerCase();
+      tag.innerHTML = `<b>${esc(data.name[i])}</b> ${same ? "" : esc(data.title[i])}<span>${esc(facts.join(" · "))}</span>`;
+      // later documents always lie to the right, so on a wide page the tag stands to the left of the arcs
+      const w = tag.offsetWidth, h = tag.offsetHeight, beside = at.x > w + 40;
+      const left = beside ? at.x - w - 28 : Math.max(0, Math.min(canvas.clientWidth - w, at.x - w / 2));
+      const top = beside ? Math.min(canvas.clientHeight - h, at.y - h / 2) : at.y - h - 24;
+      tag.style.transform = `translate(${left}px, ${top}px)`;
+    },
+  });
+  // a click looks inside that document; a finger first sees which one it is
+  canvas.addEventListener("click", (e) => {
+    const i = wall.pick(e.offsetX, e.offsetY), known = e.pointerType === "mouse" || i === touched;
+    touched = i;
+    if (i < 0 || !known) return;
+    $("#doc").value = data.name[i];
+    history.replaceState(null, "", "#tra-cuu");
+    showTab("tra-cuu");
+    $("#q").focus();
+  });
+}
+
+/** A thread from each cited document's piece down to its article, and from each citation in the answer across to it. */
+function drawThreads() {
+  const r = RESULTS[shownNo], card = (id) => $(`#src-${id} .source__id`);
+  if (!wall || !r || $("#view-hoi-dap").hidden || innerWidth <= 1000) {
+    threads.innerHTML = "";
+    return;
+  }
+  const page = document.body.getBoundingClientRect(), edge = $("#cover").getBoundingClientRect().bottom - page.top;
+  const at = (el) => {
+    const b = el.getBoundingClientRect();
+    return { l: b.left - page.left, r: b.right - page.left, t: b.top - page.top, b: b.bottom - page.top };
+  };
+  const picture = at($("#mosaic")), gutter = at($("#sources")).l - 26, lines = [];
+  [...r.cited].filter(card).forEach((id, k) => {
+    const c = at(card(id)), x = (c.l + c.r) / 2, y = (c.t + c.b) / 2;
+    const p = wall.at({ id: r.sources[id].doc_id, name: r.sources[id].document });
+    if (p) {
+      const px = picture.l + p.x;
+      lines.push(`<path class="over" data-thread="${id}" d="M${px} ${picture.t + p.y}V${edge}"/>`);
+      if (k === 0) lines.push(`<path data-thread="${id}" d="M${px} ${edge}V${edge + 18}H${x}V${c.t}"/>`);
+      else lines.push(`<path data-thread="${id}" d="M${px} ${edge}V${edge + 18 + k * 7}H${gutter + 14 - k * 5}V${y - 6}H${c.l}"/>`);
+    }
+    for (const mark of $$(`.receipt[data-no="${shownNo}"] .receipt__a [data-cite="${id}"]`)) {
+      const m = at(mark);
+      lines.push(`<path data-thread="${id}" d="M${m.l} ${m.b + 1}H${gutter - k * 6}V${y}H${c.l}"/>`);
+    }
+  });
+  threads.setAttribute("width", page.width);
+  threads.setAttribute("height", document.documentElement.scrollHeight);
+  threads.innerHTML = lines.join("");
+}
+new ResizeObserver(() => drawThreads()).observe($("#main"));
+
 let META = { examples: [], model: null };
 async function loadMeta() {
   try {
@@ -241,6 +331,8 @@ function bindCards(root) {
   $$(".source", root).forEach((card) => {
     const text = $(".source__text", card);
     const btn = $(".source__more", card);
+    if (!btn || btn.dataset.bound || card.closest("details:not([open])")) return; // folded away: nothing to measure yet
+    btn.dataset.bound = 1;
     if (text.scrollHeight <= text.clientHeight + 4) {
       btn.remove();
       text.classList.add("is-open");
@@ -279,7 +371,11 @@ function showSourcesOf(no) {
   if (!r) return;
   shownNo = no;
   renderSources(r.sources, r.cited, r.info, r.answer, r.wrong);
-  $("#sources-count").textContent = `(${Object.keys(r.sources).length}) · phiếu ${pad(Number(no))}`;
+  litBy.ask = Object.entries(r.sources)
+    .filter(([id]) => !r.cited.size || r.cited.has(id))
+    .map(([, x]) => ({ id: x.doc_id, name: x.document }));
+  wall?.light(litBy.ask);
+  drawThreads();
 }
 
 function renderSources(sources, cited, info = {}, answer = "", wrong = {}) {
@@ -288,17 +384,17 @@ function renderSources(sources, cited, info = {}, answer = "", wrong = {}) {
   const order = [...ids].sort((a, b) => rank(a) - rank(b));
   const box = $("#sources");
   $("#sources-count").textContent = ids.length ? `(${ids.length})` : "";
+  const card = (id) =>
+    sourceCard(id, sources[id], { cited: cited.size ? cited.has(id) : null, refs: wrong[id] ? null : info[id]?.refs });
+  const first = order.filter((id) => !cited.size || rank(id) < 2), rest = order.filter((id) => !first.includes(id));
+  const others = rest.length
+    ? `<details><summary>${rest.length} Điều khác đã tra, không dẫn trong câu trả lời</summary>${rest.map(card).join("")}</details>`
+    : "";
   box.innerHTML = ids.length
-    ? order
-        .map((id) =>
-          sourceCard(id, sources[id], {
-            cited: cited.size ? cited.has(id) : null,
-            refs: wrong[id] ? null : info[id]?.refs,
-          }),
-        )
-        .join("")
+    ? first.map(card).join("") + others
     : '<p class="empty">Không có Điều luật nào được dùng cho câu hỏi này.</p>';
   bindCards(box);
+  $("details", box)?.addEventListener("toggle", (e) => bindCards(e.target));
 }
 
 // a citation in an older receipt brings back that receipt's sources before pointing at the card
@@ -314,6 +410,8 @@ document.addEventListener("click", (e) => {
   ownSources(a);
   const card = $(`#src-${a.dataset.cite}`);
   if (!card) return;
+  const fold = card.closest("details");
+  if (fold) fold.open = true;
   card.scrollIntoView({
     block: "nearest",
     behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
@@ -331,6 +429,7 @@ function linkCard(a) {
   const card = a ? $(`#src-${a.dataset.cite}`) : null;
   $$(".source.is-linked").forEach((c) => c !== card && c.classList.remove("is-linked"));
   card?.classList.add("is-linked");
+  for (const p of threads.children) p.classList.toggle("is-on", !!a && p.dataset.thread === a.dataset.cite);
 }
 document.addEventListener("pointerover", (e) => linkCard(e.target.closest("[data-cite]")));
 document.addEventListener("focusin", (e) => linkCard(e.target.closest("[data-cite]")));
@@ -388,15 +487,15 @@ let slipNo = 1;
 let thread = [];
 let busy = false;
 
-function receiptHead(no, replay) {
+function receiptHead(replay) {
   if (replay) {
     const day = replay.recorded.split("-").reverse().join("/");
-    return `<div class="receipt__head"><span>Phiếu số <b class="num">${pad(no)}</b> · lượt ghi, phát lại</span><span>ghi ngày <span class="num">${day}</span></span></div>`;
+    return `<p class="receipt__head">Phát lại lượt ghi ngày ${day}</p>`;
   }
   const now = new Date();
   const time = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   const date = now.toLocaleDateString("vi-VN");
-  return `<div class="receipt__head"><span>Phiếu số <b class="num">${pad(no)}</b></span><span class="num">${time} · ${date}</span></div>`;
+  return `<p class="receipt__head">${time}, ngày ${date}</p>`;
 }
 
 // the events of a live answer, as the server streams them
@@ -432,7 +531,6 @@ function setBusy(on, replay = false) {
   busy = on;
   askBtn.setAttribute("aria-busy", String(on && !replay));
   askBtn.disabled = on;
-  askBtn.querySelector("use").setAttribute("href", `${ICONS}#i-${on && !replay ? "loader-circle" : "send"}`);
   askBtn.querySelector("span").textContent = on && !replay ? "Đang xử lý…" : "Gửi câu hỏi";
   $("#new-btn").disabled = on;
   const rb = $("#replay-btn");
@@ -457,7 +555,8 @@ async function ask(question, replay = null) {
     return;
   }
   showError("");
-  $(".slip__foot").hidden = true;
+  $("#samples").hidden = true;
+  $("#reading").hidden = false;
   setBusy(true, !!replay);
   resetProcess();
   const t0 = performance.now();
@@ -465,16 +564,23 @@ async function ask(question, replay = null) {
   setStage("receive", "active");
 
   const no = slipNo++;
-  $("#slip-no").textContent = pad(slipNo);
   const receipt = document.createElement("article");
   receipt.className = "receipt";
   receipt.dataset.no = String(no);
   if (replay) receipt.dataset.replay = "1";
   receipt.setAttribute("aria-busy", "true");
-  receipt.innerHTML = `${receiptHead(no, replay)}<h3 class="receipt__q" tabindex="-1">${esc(question)}</h3>
-    <div class="receipt__a"><p class="receipt__pending">${icon("loader-circle")}<span>Đang tiếp nhận câu hỏi…</span></p></div>`;
+  receipt.innerHTML = `${receiptHead(replay)}<h3 class="receipt__q" tabindex="-1">${esc(question)}</h3>
+    <div class="receipt__a"><p class="receipt__pending"><span>Đang tiếp nhận câu hỏi…</span></p></div>`;
   $("#receipts").prepend(receipt);
-  if (matchMedia("(max-width: 1040px)").matches) receipt.scrollIntoView({ block: "start", behavior: reduced.matches ? "auto" : "smooth" });
+  litBy.ask = [];
+  wall?.light([]);
+  shownNo = null;
+  $("#sources").innerHTML = "";
+  $("#sources-count").textContent = "";
+  drawThreads();
+  // keep the pieces in view while the search lights them, with the answer right under the wall
+  const above = innerHeight * (innerWidth > 1000 ? 0.46 : 0.3);
+  scrollTo({ top: $("#main").getBoundingClientRect().top + scrollY - above, behavior: reduced.matches ? "auto" : "smooth" });
   const label = $(".receipt__pending span", receipt);
   const pending = () => ({
     set textContent(t) {
@@ -552,6 +658,9 @@ async function ask(question, replay = null) {
         if (stage === "validity") setStage("validity", "active");
         else searched = true;
         addTime(stage, data.ms);
+        const found = (data.results ?? []).map((ref) => ({ name: String(ref).replace(/^Điều\s+\S+\s+/, "") }));
+        litBy.ask.push(...found);
+        wall?.light(found, true);
         logStage(stage, describeTool(data));
       }
     } else if (event === "result") {
@@ -670,7 +779,7 @@ function fail(receipt, message) {
   $(".receipt__a", receipt).innerHTML = `<p>${esc(message)}</p>`;
   for (const el of $$(".stage")) if (el.dataset.state === "active") el.dataset.state = "warn";
   setBusy(false);
-  $(".slip__foot").hidden = false;
+  $("#samples").hidden = false;
   return false;
 }
 
@@ -715,11 +824,14 @@ $("#new-btn").addEventListener("click", () => {
   $("#receipts").innerHTML = "";
   resetProcess();
   delete $("#process").dataset.run;
-  $("#sources").innerHTML =
-    '<p class="empty">Các Điều luật được dùng để trả lời sẽ hiện ở đây, kèm tình trạng hiệu lực và văn bản đã sửa đổi hay thay thế chúng.</p>';
+  $("#sources").innerHTML = "";
+  $("#reading").hidden = true;
+  litBy.ask = [];
+  wall?.light([]);
+  drawThreads();
   $("#sources-count").textContent = "";
   $("#new-btn").hidden = true;
-  $(".slip__foot").hidden = false;
+  $("#samples").hidden = false;
   box.focus();
 });
 
@@ -754,6 +866,8 @@ $("#search-form").addEventListener("submit", async (e) => {
     } else {
       out.innerHTML = data.results.map((s, i) => sourceCard(`#${i + 1}`, s, { score: true })).join("");
       bindCards(out);
+      litBy.search = data.results.map((x) => ({ id: x.doc_id, name: x.document }));
+      wall?.light(litBy.search);
       const names = {
         embed: "mã hoá câu hỏi",
         dense: "tìm vector",
@@ -783,11 +897,11 @@ $("#copy-mcp").addEventListener("click", async (e) => {
   const btn = e.currentTarget;
   try {
     await navigator.clipboard.writeText($("#mcp-config").textContent);
-    btn.querySelector("span").textContent = "Đã sao chép";
+    btn.textContent = "Đã sao chép";
   } catch {
-    btn.querySelector("span").textContent = "Hãy chọn và sao chép thủ công";
+    btn.textContent = "Hãy chọn và sao chép thủ công";
   }
-  setTimeout(() => (btn.querySelector("span").textContent = "Sao chép"), 2000);
+  setTimeout(() => (btn.textContent = "Sao chép"), 2000);
 });
 
 // wake the server when a visitor starts to use a form, not when the page opens: bots and link previews cost nothing
@@ -804,4 +918,5 @@ for (const el of [box, $("#q"), $("#doc")]) {
 $("#samples").addEventListener("pointerover", wake, { once: true });
 
 loadMeta();
+loadWall();
 showTab(location.hash.slice(1));

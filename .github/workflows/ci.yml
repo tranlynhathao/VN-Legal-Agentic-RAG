@@ -25,3 +25,12 @@ jobs:
           ruff format --check .
       - name: Test
         run: PYTHONPATH=src pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test the page in a browser
+        run: |
+          npm install -g playwright@1.62.1 && playwright install --with-deps chromium
+          python deploy/build_static.py --api https://example.invalid --out _site
+          node --test tests/mosaic.test.mjs
+          node tests/page.mjs _site
