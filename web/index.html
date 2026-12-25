@@ -3,294 +3,142 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Trợ lý pháp luật Việt Nam</title>
+    <title>Hỏi luật Việt Nam, có căn cứ đến từng Điều</title>
     <meta
       name="description"
       content="Hỏi đáp pháp luật Việt Nam có căn cứ: mỗi câu trả lời dẫn tới Điều luật và cho biết văn bản còn hiệu lực hay không."
     />
-    <meta name="theme-color" content="#1b3558" />
+    <meta name="theme-color" content="#8c1512" />
     <link rel="stylesheet" href="/static/app.css" />
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <a class="skip" href="#main">Bỏ qua, tới nội dung chính</a>
 
-    <header class="masthead">
-      <div class="masthead__inner">
-        <div class="brand">
-          <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true">
-            <rect x="1.5" y="1.5" width="37" height="37" rx="3" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <rect
-              x="5"
-              y="5"
-              width="30"
-              height="30"
-              rx="1.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1"
-              opacity=".55"
-            />
-            <path d="M12 13h16M12 18h16M12 23h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            <path
-              d="M23.5 27.5l2.5 2.5 5-5.5"
-              stroke="currentColor"
-              stroke-width="2"
-              fill="none"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <div>
-            <h1 class="brand__name">Trợ lý pháp luật Việt Nam</h1>
-            <p class="brand__sub">
-              Hỏi đáp có căn cứ trên văn bản pháp luật <span lang="en">· Vietnamese legal assistant, agentic RAG</span>
-            </p>
-          </div>
-        </div>
-        <dl class="facts" id="facts" aria-label="Phạm vi dữ liệu">
-          <div>
-            <dt>Văn bản</dt>
-            <dd class="num" data-fact="documents">3.132</dd>
-          </div>
-          <div>
-            <dt>Điều luật</dt>
-            <dd class="num" data-fact="articles">71.879</dd>
-          </div>
-          <div>
-            <dt>Ban hành mới nhất</dt>
-            <dd class="num" data-fact="newest">13/07/2026</dd>
-          </div>
-        </dl>
-      </div>
-      <nav class="tabs" aria-label="Mục chính">
-        <div class="tabs__inner" role="tablist">
-          <a role="tab" href="#hoi-dap" id="tab-hoi-dap" aria-controls="view-hoi-dap" aria-selected="true">
-            <svg aria-hidden="true"><use href="/static/icons.svg#i-file-text" /></svg>Hỏi đáp
-          </a>
-          <a
-            role="tab"
-            href="#tra-cuu"
-            id="tab-tra-cuu"
-            aria-controls="view-tra-cuu"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <svg aria-hidden="true"><use href="/static/icons.svg#i-search" /></svg>Tra cứu điều luật
-          </a>
-          <a
-            role="tab"
-            href="#danh-gia"
-            id="tab-danh-gia"
-            aria-controls="view-danh-gia"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <svg aria-hidden="true"><use href="/static/icons.svg#i-scale" /></svg>Đánh giá
-          </a>
-          <a
-            role="tab"
-            href="#kien-truc"
-            id="tab-kien-truc"
-            aria-controls="view-kien-truc"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <svg aria-hidden="true"><use href="/static/icons.svg#i-plug" /></svg>Kiến trúc &amp; MCP
-          </a>
-        </div>
+    <header class="cover" id="cover">
+      <nav class="tabs" role="tablist" aria-label="Mục chính">
+        <a role="tab" href="#hoi-dap" id="tab-hoi-dap" aria-controls="view-hoi-dap" aria-selected="true">Hỏi đáp</a>
+        <a role="tab" href="#tra-cuu" id="tab-tra-cuu" aria-controls="view-tra-cuu" aria-selected="false" tabindex="-1">Tra cứu</a>
+        <a role="tab" href="#danh-gia" id="tab-danh-gia" aria-controls="view-danh-gia" aria-selected="false" tabindex="-1">Đánh giá</a>
+        <a role="tab" href="#kien-truc" id="tab-kien-truc" aria-controls="view-kien-truc" aria-selected="false" tabindex="-1">Kiến trúc và MCP</a>
       </nav>
+      <div class="compose">
+        <h1>Hỏi luật, được chỉ đúng Điều</h1>
+        <p class="scope">
+          <span data-fact="documents">3.132</span> văn bản, <span data-fact="articles">71.879</span> Điều, ban hành từ năm
+          1945 đến <span data-fact="newest">13/07/2026</span>. Mỗi mảnh dưới đây là một văn bản, càng nhiều Điều thì càng to; mảnh vàng đã hết hiệu lực một phần.
+        </p>
+        <form id="ask-form" novalidate>
+          <label class="sr" for="question">Nội dung câu hỏi</label>
+          <textarea
+            id="question"
+            name="question"
+            rows="1"
+            maxlength="1000"
+            required
+            aria-describedby="question-help question-error"
+            placeholder="Thời gian thử việc tối đa là bao lâu?"
+          ></textarea>
+          <p class="error" id="question-error" role="alert" hidden></p>
+          <div class="acts">
+            <button class="go" type="submit" id="ask-btn"><span>Gửi câu hỏi</span></button>
+            <button class="plain" type="button" id="replay-btn" aria-describedby="question-help"><span>Xem lại một lượt đã ghi</span></button>
+            <button class="plain" type="button" id="new-btn" hidden>Hỏi chuyện khác</button>
+          </div>
+          <ul class="samples" id="samples" aria-label="Câu hỏi mẫu"></ul>
+          <p class="help" id="question-help">
+            Câu hỏi được gửi tới OpenAI để trả lời, nên đừng nhập họ tên, số giấy tờ hay thông tin cá nhân. Lượt đã ghi
+            phát lại đúng các bước và thời gian của một lượt thật ngày 22/12/2026, không gọi máy chủ.
+          </p>
+        </form>
+        <form id="search-form" novalidate hidden>
+          <label for="q">Nội dung cần tìm</label>
+          <input id="q" name="q" type="search" maxlength="500" required placeholder="trợ cấp thôi việc" />
+          <label for="doc">Trong văn bản nào, nếu muốn (bấm một mảnh để chọn)</label>
+          <input id="doc" name="document" type="text" maxlength="200" placeholder="Bộ luật Lao động hoặc 168/2024/NĐ-CP" />
+          <label class="check"
+            ><input type="checkbox" id="rerank" name="rerank" />
+            <span>Xếp hạng lại bằng cross-encoder: chính xác hơn trên benchmark, chậm 20–60 giây trên CPU</span></label
+          >
+          <div class="acts">
+            <button class="go" type="submit" id="search-btn"><span>Tìm điều luật</span></button>
+            <span class="help">Không dùng mô hình ngôn ngữ, không giới hạn lượt.</span>
+          </div>
+        </form>
+      </div>
+      <div class="wall" id="wall">
+        <canvas
+          id="mosaic"
+          role="img"
+          aria-label="Bức khảm toàn bộ văn bản theo năm ban hành. Năm 2025 cao nhất: 414 văn bản với 11.098 Điều."
+        ></canvas>
+        <p class="tag" id="tag" hidden></p>
+      </div>
+      <div class="years" id="years" aria-hidden="true"></div>
     </header>
+    <svg class="threads" id="threads" aria-hidden="true"></svg>
 
     <main id="main">
-      <!-- Hỏi đáp -->
-      <section class="view view--ask" id="view-hoi-dap" role="tabpanel" aria-labelledby="tab-hoi-dap">
-        <div class="desk">
-          <div class="desk__main">
-            <form class="slip" id="ask-form" novalidate>
-              <div class="slip__head">
-                <h2 class="slip__title">Phiếu tiếp nhận câu hỏi</h2>
-                <span class="slip__no">Phiếu số <span class="num" id="slip-no">0001</span></span>
-              </div>
-              <div class="slip__body">
-                <label class="field__label" for="question"
-                  ><span class="field__no num">1.</span> Nội dung câu hỏi</label
-                >
-                <textarea
-                  id="question"
-                  name="question"
-                  rows="3"
-                  maxlength="1000"
-                  required
-                  aria-describedby="question-help question-error"
-                  placeholder="Ví dụ: Thời gian thử việc tối đa là bao lâu?"
-                ></textarea>
-                <p class="field__help" id="question-help">
-                  Câu hỏi được gửi tới OpenAI để trả lời, vì vậy đừng nhập họ tên, số giấy tờ hay thông tin cá nhân
-                  khác.
-                </p>
-                <p class="field__error" id="question-error" role="alert" hidden></p>
-                <div class="slip__actions">
-                  <button class="btn btn--primary" type="submit" id="ask-btn">
-                    <svg aria-hidden="true"><use href="/static/icons.svg#i-send" /></svg>
-                    <span>Gửi câu hỏi</span>
-                  </button>
-                  <span class="hint"><kbd>Enter</kbd> để gửi, <kbd>Shift</kbd> + <kbd>Enter</kbd> để xuống dòng</span>
-                  <button class="btn btn--quiet" type="button" id="new-btn" hidden>Lập phiếu mới</button>
-                </div>
-                <div class="replay">
-                  <button class="btn btn--quiet" type="button" id="replay-btn" aria-describedby="replay-help">
-                    <svg aria-hidden="true"><use href="/static/icons.svg#i-play" /></svg>
-                    <span>Xem lại một lượt đã ghi</span>
-                  </button>
-                  <p class="replay__help" id="replay-help">
-                    Không gọi máy chủ: phát lại đúng các bước, thời gian và câu trả lời của một lượt thật ghi ngày
-                    <span class="num">22/12/2026</span>, bỏ qua lúc chờ máy chủ khởi động.
-                  </p>
-                </div>
-              </div>
-              <div class="slip__foot">
-                <h3 class="samples__title" id="samples-title">
-                  <span class="field__no num">2.</span> Hoặc chọn một câu hỏi mẫu
-                </h3>
-                <ul class="samples" id="samples" aria-labelledby="samples-title"></ul>
-              </div>
-            </form>
-
-            <div class="receipts" id="receipts" aria-live="polite"></div>
-          </div>
-
-          <aside class="desk__side" aria-label="Tiến trình xử lý và căn cứ pháp lý">
-            <section class="panel" aria-labelledby="process-title">
-              <h2 class="panel__title" id="process-title">
-                Tiến trình xử lý <span class="panel__tag" id="process-tag" hidden>phát lại lượt ghi</span>
-              </h2>
-              <ol class="process" id="process">
-                <li class="stage" data-stage="receive" data-state="idle">
-                  <span class="stage__mark" aria-hidden="true"></span>
-                  <div class="stage__body">
-                    <div class="stage__head">
-                      <span class="stage__name">Tiếp nhận</span><span class="stage__time num"></span>
-                    </div>
-                    <p class="stage__note">Kiểm tra câu hỏi, chặn yêu cầu thay đổi chỉ dẫn của hệ thống.</p>
-                    <ul class="stage__log"></ul>
-                  </div>
-                </li>
-                <li class="stage" data-stage="search" data-state="idle">
-                  <span class="stage__mark" aria-hidden="true"></span>
-                  <div class="stage__body">
-                    <div class="stage__head">
-                      <span class="stage__name">Tra cứu</span><span class="stage__time num"></span>
-                    </div>
-                    <p class="stage__note">Agent tự chọn từ khóa, tìm Điều liên quan và đọc toàn văn khi cần.</p>
-                    <ul class="stage__log"></ul>
-                  </div>
-                </li>
-                <li class="stage" data-stage="validity" data-state="idle">
-                  <span class="stage__mark" aria-hidden="true"></span>
-                  <div class="stage__body">
-                    <div class="stage__head">
-                      <span class="stage__name">Đối chiếu hiệu lực</span><span class="stage__time num"></span>
-                    </div>
-                    <p class="stage__note">Xem văn bản còn hiệu lực không, văn bản nào đã sửa đổi hay thay thế nó.</p>
-                    <ul class="stage__log"></ul>
-                  </div>
-                </li>
-                <li class="stage" data-stage="answer" data-state="idle">
-                  <span class="stage__mark" aria-hidden="true"></span>
-                  <div class="stage__body">
-                    <div class="stage__head">
-                      <span class="stage__name">Trả kết quả</span><span class="stage__time num"></span>
-                    </div>
-                    <p class="stage__note">Trả lời chỉ từ các Điều đã tra được, kiểm tra từng mã căn cứ được dẫn.</p>
-                    <ul class="stage__log"></ul>
-                  </div>
-                </li>
-              </ol>
-              <dl class="metrics" id="metrics" hidden>
-                <div>
-                  <dt id="latency-label">Thời gian</dt>
-                  <dd class="num" data-metric="latency"></dd>
-                </div>
-                <div>
-                  <dt>Lượt gọi mô hình</dt>
-                  <dd class="num" data-metric="calls"></dd>
-                </div>
-                <div>
-                  <dt>Token vào / ra</dt>
-                  <dd class="num" data-metric="tokens"></dd>
-                </div>
-              </dl>
-            </section>
-
-            <section class="panel" aria-labelledby="sources-title">
-              <h2 class="panel__title" id="sources-title">
-                Căn cứ pháp lý <span class="count num" id="sources-count"></span>
-              </h2>
-              <div class="sources" id="sources">
-                <p class="empty">
-                  Các Điều luật được dùng để trả lời sẽ hiện ở đây, kèm tình trạng hiệu lực và văn bản đã sửa đổi hay
-                  thay thế chúng.
-                </p>
-              </div>
-            </section>
+      <section class="view" id="view-hoi-dap" role="tabpanel" aria-labelledby="tab-hoi-dap">
+        <div class="reading" id="reading" hidden>
+          <div class="receipts" id="receipts" aria-live="polite"></div>
+          <aside aria-labelledby="sources-title">
+            <h2 id="sources-title">Căn cứ pháp lý <span id="sources-count"></span></h2>
+            <div class="sources" id="sources"></div>
           </aside>
         </div>
+        <section class="run" aria-labelledby="process-title">
+          <h2 id="process-title">Bốn bước của một câu trả lời <span id="process-tag" hidden>phát lại lượt ghi</span></h2>
+          <ol class="process" id="process">
+            <li class="stage" data-stage="receive" data-state="idle">
+              <div class="stage__head"><span class="stage__name">Tiếp nhận</span> <span class="stage__time"></span></div>
+              <p class="stage__note">Kiểm tra câu hỏi, chặn yêu cầu thay đổi chỉ dẫn của hệ thống.</p>
+              <ul class="stage__log"></ul>
+            </li>
+            <li class="stage" data-stage="search" data-state="idle">
+              <div class="stage__head"><span class="stage__name">Tra cứu</span> <span class="stage__time"></span></div>
+              <p class="stage__note">Agent tự chọn từ khóa, tìm Điều liên quan và đọc toàn văn khi cần.</p>
+              <ul class="stage__log"></ul>
+            </li>
+            <li class="stage" data-stage="validity" data-state="idle">
+              <div class="stage__head"><span class="stage__name">Đối chiếu hiệu lực</span> <span class="stage__time"></span></div>
+              <p class="stage__note">Xem văn bản còn hiệu lực không, văn bản nào đã sửa đổi hay thay thế nó.</p>
+              <ul class="stage__log"></ul>
+            </li>
+            <li class="stage" data-stage="answer" data-state="idle">
+              <div class="stage__head"><span class="stage__name">Trả kết quả</span> <span class="stage__time"></span></div>
+              <p class="stage__note">Trả lời chỉ từ các Điều đã tra được, kiểm tra từng mã căn cứ được dẫn.</p>
+              <ul class="stage__log"></ul>
+            </li>
+          </ol>
+          <dl class="metrics" id="metrics" hidden>
+            <div>
+              <dt id="latency-label">Thời gian</dt>
+              <dd data-metric="latency"></dd>
+            </div>
+            <div>
+              <dt>Lượt gọi mô hình</dt>
+              <dd data-metric="calls"></dd>
+            </div>
+            <div>
+              <dt>Token vào / ra</dt>
+              <dd data-metric="tokens"></dd>
+            </div>
+          </dl>
+        </section>
       </section>
 
-      <!-- Tra cứu -->
       <section class="view" id="view-tra-cuu" role="tabpanel" aria-labelledby="tab-tra-cuu" hidden>
-        <div class="sheet">
-          <form class="slip slip--search" id="search-form" novalidate>
-            <div class="slip__head">
-              <h2 class="slip__title">Tra cứu điều luật</h2>
-              <span class="slip__no">Không dùng mô hình ngôn ngữ, không giới hạn lượt</span>
-            </div>
-            <div class="slip__body search-grid">
-              <div class="field">
-                <label class="field__label" for="q"><span class="field__no num">1.</span> Nội dung cần tìm</label>
-                <input id="q" name="q" type="search" maxlength="500" required placeholder="Ví dụ: trợ cấp thôi việc" />
-              </div>
-              <div class="field">
-                <label class="field__label" for="doc"
-                  ><span class="field__no num">2.</span> Trong văn bản
-                  <span class="optional">(không bắt buộc)</span></label
-                >
-                <input
-                  id="doc"
-                  name="document"
-                  type="text"
-                  maxlength="200"
-                  placeholder="Bộ luật Lao động hoặc 168/2024/NĐ-CP"
-                />
-              </div>
-              <div class="search-actions">
-                <label class="check">
-                  <input type="checkbox" id="rerank" name="rerank" />
-                  <span
-                    >Xếp hạng lại bằng cross-encoder
-                    <span class="optional">(chính xác hơn trên benchmark, chậm 20–60 giây trên CPU)</span></span
-                  >
-                </label>
-                <button class="btn btn--primary" type="submit" id="search-btn">
-                  <svg aria-hidden="true"><use href="/static/icons.svg#i-search" /></svg><span>Tìm điều luật</span>
-                </button>
-              </div>
-            </div>
-          </form>
-          <p class="timing num" id="search-timing" aria-live="polite"></p>
-          <div class="sources sources--wide" id="search-results"></div>
-        </div>
+        <p class="timing" id="search-timing" aria-live="polite"></p>
+        <div class="sources sources--wide" id="search-results"></div>
       </section>
 
-      <!-- Đánh giá -->
       <section class="view" id="view-danh-gia" role="tabpanel" aria-labelledby="tab-danh-gia" hidden>
         <article class="doc" id="report"><p class="empty">Đang tải báo cáo đánh giá…</p></article>
       </section>
 
-      <!-- Kiến trúc -->
       <section class="view" id="view-kien-truc" role="tabpanel" aria-labelledby="tab-kien-truc" hidden>
-        <article class="doc doc--wide">
+        <article class="doc">
           <h2>Kiến trúc</h2>
           <figure class="diagram">
             <img
@@ -310,9 +158,7 @@
           </p>
           <div class="code">
             <pre><code id="mcp-config"></code></pre>
-            <button class="btn btn--quiet btn--small" type="button" id="copy-mcp">
-              <svg aria-hidden="true"><use href="/static/icons.svg#i-copy" /></svg><span>Sao chép</span>
-            </button>
+            <button class="plain" type="button" id="copy-mcp">Sao chép</button>
           </div>
           <p>Hoặc chạy cục bộ qua stdio: <code>VNLAW_INDEX=./index uv run vnlaw-mcp</code>.</p>
         </article>
@@ -323,8 +169,8 @@
       <p>
         Dữ liệu từ <a href="https://vbpl.vn" rel="noopener">vbpl.vn</a> (Bộ Tư pháp) qua bộ dữ liệu mở
         <a href="https://huggingface.co/datasets/th1nhng0/vietnamese-legal-documents" rel="noopener">CC BY 4.0</a>. Tình
-        trạng hiệu lực lấy theo dữ liệu nguồn và có thể chậm cập nhật. Thông tin chỉ để tham khảo, không thay thế tư vấn
-        pháp lý.
+        trạng hiệu lực lấy theo dữ liệu nguồn và có thể chậm cập nhật. Đây không phải trang của cơ quan nhà nước; thông tin
+        chỉ để tham khảo, không thay thế tư vấn pháp lý.
       </p>
       <p><a href="https://github.com/tranlynhathao/VN-Legal-Agentic-RAG" rel="noopener">Mã nguồn trên GitHub</a></p>
     </footer>

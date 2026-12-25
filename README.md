@@ -9,7 +9,9 @@ An assistant that answers questions about Vietnamese law from the text of the la
 · **MCP endpoint:** `https://tranlynhathao--vn-legal-assistant-web.us-east.modal.run/mcp/`
 · **Index:** [huggingface.co/datasets/nhathao-tran/VN-Legal-Index](https://huggingface.co/datasets/nhathao-tran/VN-Legal-Index)
 
-![The demo answering a question about the longest probation period: the intake slip, the numbered receipt with the answer citing S1, the four processing stages with their timings, and the cited clause of Article 25 of the Labour Code with its validity stamp](docs/img/demo.png)
+![The demo answering a question about the longest probation period. All 3,132 documents stand as a mosaic, one column per year and one piece per document; the piece of the 2019 Labour Code is lit, and a line runs from it to its Article 25, marked S1, and on to the citation S1 in the answer](docs/img/demo.png)
+
+Every piece of the mosaic is one document, its area the number of its articles. The documents a search finds light up while the agent works; pointing at a piece names it and draws arcs to the later documents that changed it, and a click searches inside it.
 
 The interface is in Vietnamese. Try *"Thời gian thử việc tối đa là bao lâu?"* (What is the longest allowed probation period?).
 
@@ -188,7 +190,7 @@ src/vnlaw/
   webpage.py         the demo page and its markdown tabs, shared by the server and the static build
   eval_*.py          Zalo benchmark, corpus question set, agent + injection suite
 app.py               FastAPI demo: questions streamed as server-sent events, article lookup, MCP at /mcp/
-web/                 the demo page (HTML, CSS, JS, self-hosted fonts, icons); design notes in DESIGN.md
+web/                 the demo page (HTML, CSS, JS, self-hosted fonts); wall.json holds the mosaic, from deploy/export_wall.py
 deploy/              modal_app.py: the API on Modal (it serves the page too); build_static.py: the page for GitHub Pages
 jobs/                Kaggle GPU jobs: embeddings and reranker scoring
 eval/                questions, results, report
@@ -213,5 +215,4 @@ eval/                questions, results, report
 - **Legal texts:** from [vbpl.vn](https://vbpl.vn) (Ministry of Justice), via the open dataset [`th1nhng0/vietnamese-legal-documents`](https://huggingface.co/datasets/th1nhng0/vietnamese-legal-documents) (CC BY 4.0).
 - **Models:** [`AITeamVN/Vietnamese_Embedding`](https://huggingface.co/AITeamVN/Vietnamese_Embedding) and [`AITeamVN/Vietnamese_Reranker`](https://huggingface.co/AITeamVN/Vietnamese_Reranker) (Apache 2.0).
 - **Benchmark:** Zalo AI 2021 Legal Text Retrieval, as packaged in [`GreenNode/zalo-ai-legal-text-retrieval-vn`](https://huggingface.co/datasets/GreenNode/zalo-ai-legal-text-retrieval-vn).
-- **Fonts:** [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) and [Inter](https://github.com/rsms/inter), both SIL Open Font License 1.1, self-hosted as subsets (`web/fonts/`).
-- **Icons:** [Lucide](https://lucide.dev) (ISC, `web/LICENSE-lucide.txt`).
+- **Fonts:** [Brygada 1918](https://github.com/kosmynkab/Brygada-1918) and [Commissioner](https://github.com/kosbarts/Commissioner), both SIL Open Font License 1.1, self-hosted as subsets (`web/fonts/`).
