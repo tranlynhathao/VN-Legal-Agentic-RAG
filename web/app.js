@@ -59,11 +59,6 @@ function showTab(id, focus = false) {
     $(`#view-${t}`).hidden = !on;
     if (on && focus) tab.focus();
   }
-  $("#ask-form").hidden = id !== "hoi-dap";
-  $("#search-form").hidden = id !== "tra-cuu";
-  $("#cover").classList.toggle("is-low", id !== "hoi-dap" && id !== "tra-cuu");
-  wall?.light(id === "hoi-dap" ? litBy.ask : id === "tra-cuu" ? litBy.search : []);
-  drawThreads();
   if (id === "danh-gia" && !loaded.has(id)) loadDoc(URLS.report, "#report", id);
   if (id === "kien-truc" && !loaded.has(id)) loadDoc(URLS.architecture, "#architecture", id);
 }
@@ -98,11 +93,9 @@ $$('[role="tab"]').forEach((tab, i, all) => {
 });
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 
-// ------------------------------------------------------------------ meta
-// ------------------------------------------------------------------ the mosaic of all documents
+// ------------------------------------------------------------------ the picture of all documents
 let wall = null;
-const litBy = { ask: [], search: [] };
-const threads = $("#threads"), tag = $("#tag");
+const tag = $("#tag");
 async function loadWall() {
   let data;
   try {
@@ -122,10 +115,9 @@ async function loadWall() {
       return true;
     });
     $("#years").innerHTML = marked.map((c) => `<span style="left:${(c.x + c.w / 2).toFixed(1)}px">${c.year}</span>`).join("");
-    drawThreads();
   });
   wall = createMosaic(canvas, data, {
-    height: (w) => (w < 700 ? w * 0.72 : Math.min(470, w * 0.34)),
+    height: () => canvas.clientHeight,
     onHover(i, at) {
       tag.hidden = i < 0;
       if (i < 0) return;
@@ -137,7 +129,7 @@ async function loadWall() {
       // later documents always lie to the right, so on a wide page the tag stands to the left of the arcs
       const w = tag.offsetWidth, h = tag.offsetHeight, beside = at.x > w + 40;
       const left = beside ? at.x - w - 28 : Math.max(0, Math.min(canvas.clientWidth - w, at.x - w / 2));
-      const top = beside ? Math.min(canvas.clientHeight - h, at.y - h / 2) : at.y - h - 24;
+      const top = beside ? Math.max(0, Math.min(canvas.clientHeight - h, at.y - h / 2)) : Math.max(0, at.y - h - 24);
       tag.style.transform = `translate(${left}px, ${top}px)`;
     },
   });
@@ -147,44 +139,9 @@ async function loadWall() {
     touched = i;
     if (i < 0 || !known) return;
     $("#doc").value = data.name[i];
-    history.replaceState(null, "", "#tra-cuu");
-    showTab("tra-cuu");
     $("#q").focus();
   });
 }
-
-/** A thread from each cited document's piece down to its article, and from each citation in the answer across to it. */
-function drawThreads() {
-  const r = RESULTS[shownNo], card = (id) => $(`#src-${id} .source__id`);
-  if (!wall || !r || $("#view-hoi-dap").hidden || innerWidth <= 1000) {
-    threads.innerHTML = "";
-    return;
-  }
-  const page = document.body.getBoundingClientRect(), edge = $("#cover").getBoundingClientRect().bottom - page.top;
-  const at = (el) => {
-    const b = el.getBoundingClientRect();
-    return { l: b.left - page.left, r: b.right - page.left, t: b.top - page.top, b: b.bottom - page.top };
-  };
-  const picture = at($("#mosaic")), gutter = at($("#sources")).l - 26, lines = [];
-  [...r.cited].filter(card).forEach((id, k) => {
-    const c = at(card(id)), x = (c.l + c.r) / 2, y = (c.t + c.b) / 2;
-    const p = wall.at({ id: r.sources[id].doc_id, name: r.sources[id].document });
-    if (p) {
-      const px = picture.l + p.x;
-      lines.push(`<path class="over" data-thread="${id}" d="M${px} ${picture.t + p.y}V${edge}"/>`);
-      if (k === 0) lines.push(`<path data-thread="${id}" d="M${px} ${edge}V${edge + 18}H${x}V${c.t}"/>`);
-      else lines.push(`<path data-thread="${id}" d="M${px} ${edge}V${edge + 18 + k * 7}H${gutter + 14 - k * 5}V${y - 6}H${c.l}"/>`);
-    }
-    for (const mark of $$(`.receipt[data-no="${shownNo}"] .receipt__a [data-cite="${id}"]`)) {
-      const m = at(mark);
-      lines.push(`<path data-thread="${id}" d="M${m.l} ${m.b + 1}H${gutter - k * 6}V${y}H${c.l}"/>`);
-    }
-  });
-  threads.setAttribute("width", page.width);
-  threads.setAttribute("height", document.documentElement.scrollHeight);
-  threads.innerHTML = lines.join("");
-}
-new ResizeObserver(() => drawThreads()).observe($("#main"));
 
 let META = { examples: [], model: null };
 async function loadMeta() {
@@ -295,16 +252,26 @@ function clauseText(text, refs) {
     .join("\n…\n");
 }
 
-function excerptOf(s, refs) {
+/** The lines of an article that hold the very words the answer sets in bold ("60 ngày"), when only a few do. */
+function boldLines(text, answer) {
+  const words = [...answer.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1].trim().toLowerCase()).filter((w) => w.length > 3);
+  const lines = text.split("\n"), same = lines.map((l) => words.some((w) => l.toLowerCase().includes(w)));
+  const n = same.filter(Boolean).length;
+  return n && n <= 3 ? lines.map((l, i) => (same[i] ? `<mark>${esc(l)}</mark>` : esc(l))).join("\n") : null;
+}
+
+function excerptOf(s, refs, answer) {
   const text = s.text || "";
   const cited = refs?.length ? clauseText(text, refs) : null;
   if (cited) return { html: cited, label: "Khoản được dẫn" };
+  const same = answer && text.length <= 4000 ? boldLines(text, answer) : null;
+  if (same) return { html: same, label: "Toàn văn; tô vàng dòng có chữ in đậm trong câu trả lời" };
   if (text.length <= 1500 || !s.excerpt) return { html: esc(text.slice(0, 1500)) };
   return { html: esc(`… ${s.excerpt.slice(0, 1500)} …`) };
 }
 
-function sourceCard(id, s, { cited = null, score = false, refs = null } = {}) {
-  const excerpt = excerptOf(s, refs);
+function sourceCard(id, s, { cited = null, score = false, refs = null, answer = "" } = {}) {
+  const excerpt = excerptOf(s, refs, answer);
   const kind = STATUS[s.status] || "pending";
   const changes = (s.changes || [])
     .map(
@@ -371,11 +338,6 @@ function showSourcesOf(no) {
   if (!r) return;
   shownNo = no;
   renderSources(r.sources, r.cited, r.info, r.answer, r.wrong);
-  litBy.ask = Object.entries(r.sources)
-    .filter(([id]) => !r.cited.size || r.cited.has(id))
-    .map(([, x]) => ({ id: x.doc_id, name: x.document }));
-  wall?.light(litBy.ask);
-  drawThreads();
 }
 
 function renderSources(sources, cited, info = {}, answer = "", wrong = {}) {
@@ -385,7 +347,7 @@ function renderSources(sources, cited, info = {}, answer = "", wrong = {}) {
   const box = $("#sources");
   $("#sources-count").textContent = ids.length ? `(${ids.length})` : "";
   const card = (id) =>
-    sourceCard(id, sources[id], { cited: cited.size ? cited.has(id) : null, refs: wrong[id] ? null : info[id]?.refs });
+    sourceCard(id, sources[id], { cited: cited.size ? cited.has(id) : null, refs: wrong[id] ? null : info[id]?.refs, answer: cited.has(id) && !wrong[id] ? answer : "" });
   const first = order.filter((id) => !cited.size || rank(id) < 2), rest = order.filter((id) => !first.includes(id));
   const others = rest.length
     ? `<details><summary>${rest.length} Điều khác đã tra, không dẫn trong câu trả lời</summary>${rest.map(card).join("")}</details>`
@@ -429,7 +391,6 @@ function linkCard(a) {
   const card = a ? $(`#src-${a.dataset.cite}`) : null;
   $$(".source.is-linked").forEach((c) => c !== card && c.classList.remove("is-linked"));
   card?.classList.add("is-linked");
-  for (const p of threads.children) p.classList.toggle("is-on", !!a && p.dataset.thread === a.dataset.cite);
 }
 document.addEventListener("pointerover", (e) => linkCard(e.target.closest("[data-cite]")));
 document.addEventListener("focusin", (e) => linkCard(e.target.closest("[data-cite]")));
@@ -490,7 +451,7 @@ let busy = false;
 function receiptHead(replay) {
   if (replay) {
     const day = replay.recorded.split("-").reverse().join("/");
-    return `<p class="receipt__head">Phát lại lượt ghi ngày ${day}</p>`;
+    return `<p class="receipt__head">Lượt đã ghi ngày ${day}</p>`;
   }
   const now = new Date();
   const time = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
@@ -518,10 +479,10 @@ async function* streamEvents(res) {
 }
 
 // the events of the recorded run, at the gaps they arrived with
-async function* replayEvents(rec) {
+async function* replayEvents(rec, atOnce) {
   let prev = 0;
   for (const e of rec.events) {
-    await wait(reduced.matches ? 0 : e.t - prev);
+    if (!atOnce) await wait(reduced.matches ? 0 : e.t - prev);
     prev = e.t;
     yield e;
   }
@@ -536,7 +497,7 @@ function setBusy(on, replay = false) {
   const rb = $("#replay-btn");
   rb.disabled = on;
   rb.setAttribute("aria-busy", String(on && replay));
-  rb.querySelector("span").textContent = on && replay ? "Đang phát lại…" : "Xem lại một lượt đã ghi";
+  rb.querySelector("span").textContent = on && replay ? "Đang phát lại…" : "Xem lại từng bước";
 }
 
 function showError(msg) {
@@ -546,7 +507,7 @@ function showError(msg) {
   box.setAttribute("aria-invalid", msg ? "true" : "false");
 }
 
-async function ask(question, replay = null) {
+async function ask(question, replay = null, atOnce = false) {
   if (busy) return;
   question = question.trim();
   if (!question) {
@@ -555,8 +516,6 @@ async function ask(question, replay = null) {
     return;
   }
   showError("");
-  $("#samples").hidden = true;
-  $("#reading").hidden = false;
   setBusy(true, !!replay);
   resetProcess();
   const t0 = performance.now();
@@ -571,16 +530,13 @@ async function ask(question, replay = null) {
   receipt.setAttribute("aria-busy", "true");
   receipt.innerHTML = `${receiptHead(replay)}<h3 class="receipt__q" tabindex="-1">${esc(question)}</h3>
     <div class="receipt__a"><p class="receipt__pending"><span>Đang tiếp nhận câu hỏi…</span></p></div>`;
+  $("#receipts > .empty")?.remove();
   $("#receipts").prepend(receipt);
-  litBy.ask = [];
-  wall?.light([]);
   shownNo = null;
-  $("#sources").innerHTML = "";
+  $("#sources").innerHTML = '<p class="empty">Đang tra cứu…</p>';
   $("#sources-count").textContent = "";
-  drawThreads();
-  // keep the pieces in view while the search lights them, with the answer right under the wall
-  const above = innerHeight * (innerWidth > 1000 ? 0.46 : 0.3);
-  scrollTo({ top: $("#main").getBoundingClientRect().top + scrollY - above, behavior: reduced.matches ? "auto" : "smooth" });
+  $("#receipts").scrollTop = 0;
+  if (!atOnce && innerWidth < 1024) receipt.scrollIntoView();
   const label = $(".receipt__pending span", receipt);
   const pending = () => ({
     set textContent(t) {
@@ -588,7 +544,7 @@ async function ask(question, replay = null) {
     },
   });
   $("#process-tag").hidden = !replay;
-  if (replay) {
+  if (replay && !atOnce) {
     pending().textContent = "Tiếp nhận câu hỏi…";
     $(".receipt__q", receipt).focus({ preventScroll: true });
   }
@@ -613,7 +569,7 @@ async function ask(question, replay = null) {
 
   let events;
   if (replay) {
-    events = replayEvents(replay);
+    events = replayEvents(replay, atOnce);
   } else {
     let res;
     try {
@@ -658,9 +614,6 @@ async function ask(question, replay = null) {
         if (stage === "validity") setStage("validity", "active");
         else searched = true;
         addTime(stage, data.ms);
-        const found = (data.results ?? []).map((ref) => ({ name: String(ref).replace(/^Điều\s+\S+\s+/, "") }));
-        litBy.ask.push(...found);
-        wall?.light(found, true);
         logStage(stage, describeTool(data));
       }
     } else if (event === "result") {
@@ -770,7 +723,7 @@ function finish(receipt, question, r, ms) {
   RESULTS[receipt.dataset.no] = { sources: r.sources, cited: new Set(r.citations?.cited || []), info, answer: r.answer || "", wrong };
   showSourcesOf(receipt.dataset.no);
   if (!receipt.dataset.replay) thread.push({ role: "user", content: question }, { role: "assistant", content: r.answer || "" });
-  $("#new-btn").hidden = false;
+  $("#new-btn").hidden = !!receipt.dataset.replay;
 }
 
 function fail(receipt, message) {
@@ -778,8 +731,8 @@ function fail(receipt, message) {
   receipt.removeAttribute("aria-busy");
   $(".receipt__a", receipt).innerHTML = `<p>${esc(message)}</p>`;
   for (const el of $$(".stage")) if (el.dataset.state === "active") el.dataset.state = "warn";
+  $("#sources").innerHTML = '<p class="empty">Chưa có căn cứ nào.</p>';
   setBusy(false);
-  $("#samples").hidden = false;
   return false;
 }
 
@@ -806,7 +759,7 @@ $("#samples").addEventListener("click", (e) => {
   form.requestSubmit();
 });
 let REPLAY = null;
-$("#replay-btn").addEventListener("click", async () => {
+async function showRecorded(atOnce) {
   if (busy) return;
   try {
     REPLAY ||= await (await fetch(REPLAY_URL)).json();
@@ -814,24 +767,22 @@ $("#replay-btn").addEventListener("click", async () => {
     showError("Không tải được lượt ghi. Hãy tải lại trang.");
     return;
   }
-  ask(REPLAY.question, REPLAY);
-});
+  if (busy) return; // a question was sent meanwhile
+  $('.receipt[data-replay]')?.remove();
+  ask(REPLAY.question, REPLAY, atOnce);
+}
+$("#replay-btn").addEventListener("click", () => showRecorded(false));
 $("#new-btn").addEventListener("click", () => {
   thread = [];
   for (const k of Object.keys(RESULTS)) delete RESULTS[k];
   shownNo = latestNo = null;
   $("#process-tag").hidden = true;
-  $("#receipts").innerHTML = "";
   resetProcess();
   delete $("#process").dataset.run;
   $("#sources").innerHTML = "";
-  $("#reading").hidden = true;
-  litBy.ask = [];
-  wall?.light([]);
-  drawThreads();
   $("#sources-count").textContent = "";
   $("#new-btn").hidden = true;
-  $("#samples").hidden = false;
+  $("#receipts").innerHTML = '<p class="empty">Nhập câu hỏi, hoặc chọn một câu mẫu.</p>';
   box.focus();
 });
 
@@ -866,8 +817,7 @@ $("#search-form").addEventListener("submit", async (e) => {
     } else {
       out.innerHTML = data.results.map((s, i) => sourceCard(`#${i + 1}`, s, { score: true })).join("");
       bindCards(out);
-      litBy.search = data.results.map((x) => ({ id: x.doc_id, name: x.document }));
-      wall?.light(litBy.search);
+      wall?.light(data.results.map((x) => ({ id: x.doc_id, name: x.document })));
       const names = {
         embed: "mã hoá câu hỏi",
         dense: "tìm vector",
@@ -920,3 +870,4 @@ $("#samples").addEventListener("pointerover", wake, { once: true });
 loadMeta();
 loadWall();
 showTab(location.hash.slice(1));
+showRecorded(true); // a finished answer to look at; it asks the server for nothing
